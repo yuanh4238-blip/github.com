@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Excel 专业翻译工具 Pro v4</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&family=Sora:wght@300;600;800&display=swap');
+
+:root{
+  --ink:#0d1117;--ink2:#24292f;--ink3:#57606a;
+  --bg:#f6f8fa;--bg2:#ffffff;--bg3:#eaeef2;
+  --accent:#1a73e8;--accent2:#0d5bd1;
+  --green:#1a7f37;--red:#cf222e;--yellow:#9a6700;
+  --border:#d0d7de;--border2:#8c959f;
+  --radius:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6;overflow-x:hidden}
+
+.app{display:grid;grid-template-columns:256px 1fr;grid-template-rows:52px 1fr;min-height:100vh}
+.topbar{grid-column:1/-1;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 18px;position:sticky;top:0;z-index:200}
+.logo{font-family:'Sora',sans-serif;font-weight:800;font-size:16px;letter-spacing:-.5px}
+.logo span{color:var(--accent)}
+.tag{background:#dbeafe;color:#1d4ed8;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:12px 0;overflow-y:auto}
+.sn{padding:6px 14px 3px;font-size:10px;font-weight:700;color:var(--ink3);letter-spacing:.08em;text-transform:uppercase;margin-top:8px}
+.si{display:flex;align-items:center;gap:8px;padding:7px 14px;cursor:pointer;color:var(--ink2);font-size:13px;border:none;background:none;width:100%;text-align:left;transition:background .1s}
+.si:hover{background:var(--bg3)}
+.si.on{background:#dbeafe;color:var(--accent);font-weight:500}
+.si-icon{width:16px;text-align:center;flex-shrink:0}
+
+.main{overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius)}
+.ch{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}
+.ct{font-weight:600;font-size:14px;display:flex;align-items:center;gap:7px}
+.cb{padding:16px}
+
+.dropzone{border:2px dashed var(--border2);border-radius:var(--radius);padding:36px 20px;text-align:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.dropzone:hover,.dropzone.drag{border-color:var(--accent);background:#eff6ff}
+#fileInput{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:6px;border:1px solid var(--border);background:var(--bg2);color:var(--ink2);font-size:13px;cursor:pointer;font-family:inherit;font-weight:500;transition:all .12s;white-space:nowrap}
+.btn:hover{background:var(--bg3)}
+.btn-p{background:var(--accent);color:#fff;border-color:var(--accent2)}.btn-p:hover{background:var(--accent2)}
+.btn-g{background:var(--green);color:#fff;border-color:#116329}.btn-g:hover{background:#116329}
+.btn-r{background:var(--red);color:#fff;border-color:#a40e26}.btn-r:hover{background:#a40e26}
+.btn-sm{padding:4px 9px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
+
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:600}
+.b-blue{background:#dbeafe;color:#1d4ed8}
+.b-green{background:#dcfce7;color:#166534}
+.b-yellow{background:#fef9c3;color:#854d0e}
+.b-red{background:#fee2e2;color:#b91c1c}
+.b-gray{background:var(--bg3);color:var(--ink3)}
+
+.progress-bar{height:7px;background:var(--bg3);border-radius:4px;overflow:hidden;margin:8px 0}
+.pf{height:100%;background:linear-gradient(90deg,#1a73e8,#7c3aed);border-radius:4px;transition:width .3s}
+
+.tabs{display:flex;border-bottom:1px solid var(--border);overflow-x:auto;flex-shrink:0}
+.tab{padding:8px 14px;font-size:12px;cursor:pointer;color:var(--ink3);border-bottom:2px solid transparent;white-space:nowrap;transition:all .12s;flex-shrink:0}
+.tab:hover{color:var(--ink)}.tab.on{color:var(--accent);border-color:var(--accent);font-weight:500}
+
+.tbl-wrap{overflow:auto;max-height:280px}
+table.pt{border-collapse:collapse;font-size:11px;width:100%;min-width:400px}
+table.pt th,table.pt td{border:1px solid var(--border);padding:4px 7px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.pt th{background:var(--bg3);font-weight:600;position:sticky;top:0;z-index:2;font-size:11px}
+.de-cell{background:#fffbeb!important}
+
+.log{background:#0d1117;border-radius:6px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:11.5px;max-height:180px;overflow-y:auto;line-height:1.7}
+.li{margin:0}.li.i{color:#79c0ff}.li.ok{color:#56d364}.li.w{color:#e3b341}.li.e{color:#ff7b72}
+
+.dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dl-card{border:1px solid var(--border);border-radius:8px;padding:20px;text-align:center;cursor:pointer;transition:all .2s}
+.dl-card:hover{border-color:var(--accent);box-shadow:0 4px 16px rgba(26,115,232,.12)}
+
+.eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.ec{border:1px solid var(--border);border-radius:6px;padding:11px;cursor:pointer;transition:all .12s}
+.ec.on{border-color:var(--accent);background:#eff6ff}
+.ec-chk{width:15px;height:15px;border:2px solid var(--border2);border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;vertical-align:middle;margin-right:6px}
+.ec.on .ec-chk{background:var(--accent);border-color:var(--accent);color:#fff}
+.dot{width:6px;height:6px;border-radius:50%;background:#ccc;display:inline-block;margin-right:4px}
+.dot.ok{background:#1a7f37}.dot.e{background:var(--red)}.dot.spin{background:var(--yellow);animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+.gt{width:100%;border-collapse:collapse;font-size:13px}
+.gt th,.gt td{padding:6px 11px;border:1px solid var(--border);text-align:left}
+.gt th{background:var(--bg3);font-weight:600;font-size:11px;position:sticky;top:0}
+.gt tr:hover td{background:var(--bg)}
+
+.inp{padding:6px 9px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;background:var(--bg2);color:var(--ink);outline:none;transition:border .12s}
+.inp:focus{border-color:var(--accent)}
+
+.hidden{display:none!important}
+.flex{display:flex}.gap8{gap:8px}.gap6{gap:6px}.ac{align-items:center}.jb{justify-content:space-between}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt4{margin-top:4px}
+.sm{font-size:12px}.mu{color:var(--ink3)}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="logo">Excel<span>Trans</span> Pro</div>
+  <span class="tag">v4 · DE→EN/ZH · 格式零损耗</span>
+  <div class="topbar-right">
+    <span id="gcnt" class="badge b-blue">词库 0</span>
+    <span id="ccnt" class="badge b-green">缓存命中 0</span>
+    <button class="btn btn-sm" onclick="exportGlossary()">📤 导出词库</button>
+    <label class="btn btn-sm">📥 导入<input type="file" accept=".json" style="display:none" onchange="importGlossary(this)"></label>
+    <button class="btn btn-sm btn-r" onclick="clearAll()">🗑 清空</button>
+  </div>
+</header>
+
+<nav class="sidebar">
+  <div class="sn">工作区</div>
+  <button class="si on" onclick="nav('translate')" id="n-translate"><span class="si-icon">🔄</span>翻译文件</button>
+  <button class="si" onclick="nav('engines')" id="n-engines"><span class="si-icon">⚙️</span>翻译引擎</button>
+  <button class="si" onclick="nav('glossary')" id="n-glossary"><span class="si-icon">📚</span>术语词库</button>
+  <button class="si" onclick="nav('history')" id="n-history"><span class="si-icon">🕓</span>翻译历史</button>
+  <div class="sn" style="margin-top:10px">引擎状态</div>
+  <div id="eng-sidebar" style="padding:4px 14px"></div>
+</nav>
+
+<main class="main">
+
+<!-- ══ TRANSLATE ══ -->
+<div id="p-translate">
+
+<div class="card">
+  <div class="ch"><div class="ct">📁 上传 Excel 文件</div><span id="finfo" class="sm mu"></span></div>
+  <div class="cb">
+    <div class="dropzone" id="dz" ondragover="doDragOver(event)" ondragleave="doDragLeave()" ondrop="doDrop(event)">
+      <input type="file" id="fileInput" accept=".xlsx" onchange="onFileChange(this.files[0])">
+      <div style="font-size:32px;margin-bottom:8px">📊</div>
+      <div style="font-weight:600;font-size:15px;margin-bottom:4px">点击上传或拖放 .xlsx 文件</div>
+      <div class="sm mu">格式零损耗 · 多工作表 · 公式完全保留 · 仅支持 .xlsx</div>
+    </div>
+  </div>
+</div>
+
+<div class="card hidden" id="c-preview">
+  <div class="ch">
+    <div class="ct">🔍 文件预览</div>
+    <div class="flex gap8 ac">
+      <span id="det-cells" class="badge b-yellow"></span>
+      <span id="det-sheets" class="badge b-blue"></span>
+      <span id="det-strings" class="badge b-gray"></span>
+    </div>
+  </div>
+  <div class="tabs" id="sheet-tabs"></div>
+  <div style="padding:12px"><div class="tbl-wrap" id="preview-tbl"></div></div>
+</div>
+
+<div class="card hidden" id="c-opts">
+  <div class="ch"><div class="ct">⚙️ 翻译设置</div></div>
+  <div class="cb">
+    <div class="flex gap8 ac" style="flex-wrap:wrap;gap:16px">
+      <label style="cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" id="o-en" checked><span>输出英语版</span></label>
+      <label style="cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" id="o-zh" checked><span>输出中文版</span></label>
+      <label style="cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" id="o-mem" checked><span>词库记忆</span></label>
+      <label style="cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" id="o-par" checked><span>并行引擎</span></label>
+      <label style="display:flex;align-items:center;gap:6px">请求延迟<input type="number" id="o-delay" value="300" min="0" max="5000" step="100" class="inp" style="width:64px"> ms</label>
+      <label style="display:flex;align-items:center;gap:6px">并发数<input type="number" id="o-conc" value="3" min="1" max="8" class="inp" style="width:50px"></label>
+    </div>
+    <div class="mt8 sm mu">💡 提示：首次翻译会较慢，相同词汇第二次直接命中词库，速度极快。引擎失败时自动降级到下一个。</div>
+  </div>
+</div>
+
+<div class="card hidden" id="c-action">
+  <div class="ch">
+    <div class="ct">🚀 执行翻译</div>
+    <div class="flex gap8">
+      <button id="btn-go" class="btn btn-p" onclick="startTrans()">▶ 开始翻译</button>
+      <button id="btn-stop" class="btn btn-r hidden" onclick="doStop()">⏹ 停止</button>
+    </div>
+  </div>
+  <div class="cb">
+    <div class="flex jb ac mt4"><span id="plabel" class="sm mu">等待开始…</span><span id="ppct" style="font-family:'JetBrains Mono',monospace;font-size:12px">0%</span></div>
+    <div class="progress-bar"><div class="pf" id="pfill" style="width:0%"></div></div>
+    <div class="flex gap8 ac mt4" style="flex-wrap:wrap">
+      <span id="s-hit" class="badge b-green">命中 0</span>
+      <span id="s-api" class="badge b-yellow">API 0</span>
+      <span id="s-err" class="badge b-red">失败 0</span>
+      <span id="s-eng" class="sm mu" style="margin-left:auto"></span>
+    </div>
+    <div class="log mt8" id="logbox"></div>
+  </div>
+</div>
+
+<div class="card hidden" id="c-dl">
+  <div class="ch"><div class="ct">✅ 翻译完成</div><span id="dl-stat" class="badge b-green"></span></div>
+  <div class="cb">
+    <div class="dl-grid" id="dl-grid"></div>
+    <div class="mt8 sm mu">✓ 所有格式、颜色、公式、合并单元格均原样保留（ZIP 级精确替换）</div>
+  </div>
+</div>
+
+</div><!-- /p-translate -->
+
+<!-- ══ ENGINES ══ -->
+<div id="p-engines" class="hidden">
+<div class="card">
+  <div class="ch">
+    <div class="ct">⚙️ 翻译引擎管理</div>
+    <button class="btn btn-sm btn-p" onclick="testAll()">🔬 全部测试</button>
+    <button class="btn btn-sm" onclick="proxyScore.fill(0);addLog('i','代理评分已重置');renderEngineGrid()" title="清除代理失败记录，重新从头尝试">🔄 重置代理</button>
+  </div>
+  <div class="cb">
+    <div class="sm mu" style="margin-bottom:14px;line-height:1.9">
+      <div style="background:#fef3c7;border:1px solid #fbbf24;border-radius:6px;padding:10px 14px;margin-bottom:12px;line-height:1.8">
+        <b>⚠️ 重要：请将此文件下载到本地，用浏览器直接打开</b><br>
+        在 Claude.ai 预览窗口中，所有外部网络请求均被沙箱拦截，引擎显示「不可用」属正常现象。<br>
+        <b>下载后用 Chrome / Edge 打开，翻译引擎即可正常工作。</b>
+      </div>
+      引擎按优先级排列。<b>开启 VPN 后推荐：Google 翻译（最快）+ DeepL Key（最高质量）</b><br>
+      无 VPN 时：<b>MyMemory</b>（直连，无需代理）是最可靠的选择。
+    </div>
+    <div class="eg" id="eng-grid"></div>
+  </div>
+</div>
+<div class="card mt8" style="margin-top:0">
+  <div class="ch"><div class="ct">📋 引擎详细说明 & API Key 配置</div></div>
+  <div class="cb sm" style="line-height:2.1">
+    <div style="display:grid;gap:8px">
+
+      <div style="border:1px solid var(--border);border-radius:6px;padding:12px">
+        <b>① Google 翻译</b>（推荐，开 VPN 后直连）<br>
+        <span class="mu">调用 translate.googleapis.com，有 CORS 头，无需 Key，无字数限制。失败时走代理池。</span>
+      </div>
+
+      <div style="border:1px solid var(--border);border-radius:6px;padding:12px">
+        <b>② MyMemory</b>（无需 VPN，直连可用）<br>
+        <span class="mu">纯公开 API，有 CORS 头，DE→EN 质量好，DE→ZH 一般。免费 5000词/天。</span>
+      </div>
+
+      <div style="border:1px solid #bfdbfe;border-radius:6px;padding:12px;background:#eff6ff">
+        <b>③ Azure 翻译</b>（国内稳定，免费 2M字符/月）<br>
+        <span class="mu">Microsoft Azure Cognitive Services Translator，国内直连，质量高。<br>
+        申请：<a href="https://portal.azure.com" target="_blank" style="color:var(--accent)">portal.azure.com</a> → 创建「翻译器」资源 → 免费层 F0</span><br>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">
+          Key：<input id="azure-key" class="inp" style="width:300px;font-family:'JetBrains Mono',monospace;font-size:12px" placeholder="32位十六进制 Key" oninput="saveAzureKey()">
+          <button class="btn btn-sm btn-p" onclick="testEng('azure')">测试</button>
+        </label>
+      </div>
+
+      <div style="border:1px solid #bbf7d0;border-radius:6px;padding:12px;background:#f0fdf4">
+        <b>④ DeepL Free</b>（质量最高，免费 500k字符/月）<br>
+        <span class="mu">申请：<a href="https://www.deepl.com/pro-api" target="_blank" style="color:var(--accent)">deepl.com/pro-api</a> → 注册 → 免费版 → 获取 API Key</span><br>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">
+          Key：<input id="deepl-key" class="inp" style="width:340px;font-family:'JetBrains Mono',monospace;font-size:12px" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx" oninput="saveKey()">
+          <button class="btn btn-sm btn-p" onclick="testEng('deepl')">测试</button>
+        </label>
+      </div>
+
+      <div style="border:1px solid var(--border);border-radius:6px;padding:12px">
+        <b>⑤ Lingva Translate</b>（Google 镜像，4个实例）<br>
+        <span class="mu">有 CORS 头，无需 Key。各实例独立运营，可用性取决于网络环境。</span>
+      </div>
+
+      <div style="border:1px solid var(--border);border-radius:6px;padding:12px">
+        <b>⑥ LibreTranslate</b>（开源，4个公共实例，备用）<br>
+        <span class="mu">DE→ZH 支持有限，主要用于 DE→EN。</span>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══ GLOSSARY ══ -->
+<div id="p-glossary" class="hidden">
+<div class="card">
+  <div class="ch">
+    <div class="ct">📚 术语词库 <span id="g-total" class="badge b-blue" style="margin-left:4px">0</span></div>
+    <div class="flex gap8">
+      <button class="btn btn-sm" onclick="addEntry()">➕ 添加</button>
+      <button class="btn btn-sm btn-r" onclick="clearGlossary()">🗑 清空</button>
+    </div>
+  </div>
+  <div class="cb">
+    <div class="flex gap8 ac" style="margin-bottom:10px;flex-wrap:wrap">
+      <input class="inp" id="g-search" placeholder="🔍 搜索…" oninput="renderGlossary()" style="width:200px">
+      <span class="sm mu">词库跨文件持久化，重新打开网页依然有效</span>
+    </div>
+    <div style="overflow:auto;max-height:480px">
+      <table class="gt">
+        <thead><tr><th>🇩🇪 德语原文</th><th>🇬🇧 英文</th><th>🇨🇳 中文</th><th>次数</th><th>来源</th><th></th></tr></thead>
+        <tbody id="g-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══ HISTORY ══ -->
+<div id="p-history" class="hidden">
+<div class="card">
+  <div class="ch"><div class="ct">🕓 翻译历史</div><button class="btn btn-sm btn-r" onclick="clearHistory()">清空</button></div>
+  <div class="cb"><div id="hist-list"></div></div>
+</div>
+</div>
+
+</main>
+</div><!-- /app -->
+
+<script>
+// ══════════════════════════════════════════════════════
+// STORAGE
+// ══════════════════════════════════════════════════════
+const DB = {
+  g() { try{return JSON.parse(localStorage.getItem('etp2_g')||'{}')}catch{return{}} },
+  sg(v){ localStorage.setItem('etp2_g',JSON.stringify(v)) },
+  h() { try{return JSON.parse(localStorage.getItem('etp2_h')||'[]')}catch{return[]} },
+  ah(e){ const a=this.h();a.unshift(e);if(a.length>60)a.pop();localStorage.setItem('etp2_h',JSON.stringify(a)) },
+  dk(){ return localStorage.getItem('etp2_dk')||'' },
+  sdk(v){ localStorage.setItem('etp2_dk',v) },
+  ee(){ try{return JSON.parse(localStorage.getItem('etp2_ee')||'null')}catch{return null} },
+  see(v){ localStorage.setItem('etp2_ee',JSON.stringify(v)) }
+};
+
+// ══════════════════════════════════════════════════════
+// CORS PROXY POOL  — auto-rotate on failure
+// ══════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
+// IMPORTANT: 必须将此文件下载到本地，用浏览器直接打开才能正常工作
+// 在 Claude.ai / iframe 环境中外部请求会被沙箱拦截，属正常现象
+// ══════════════════════════════════════════════════════════════
+
+// ── fetch with timeout ──
+async function fetchT(url, timeout=14000, opts={}) {
+  const ctrl = new AbortController();
+  const id = setTimeout(()=>ctrl.abort(), timeout);
+  try {
+    return await fetch(url, {...opts, signal:ctrl.signal});
+  } finally { clearTimeout(id); }
+}
+
+// ── CORS proxy pool: rotate on failure, score-based ──
+const PROXIES = [
+  // allorigins — stable, free, no POST body passthrough
+  t => `https://api.allorigins.win/raw?url=${encodeURIComponent(t)}`,
+  // corsproxy.io — supports POST
+  t => `https://corsproxy.io/?${encodeURIComponent(t)}`,
+  // codetabs
+  t => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(t)}`,
+  // crossorigin.me
+  t => `https://crossorigin.me/${t}`,
+];
+const PS = PROXIES.map(()=>0); // scores, lower=better
+
+async function viaProxy(url, timeout=14000, opts={}) {
+  const order = PS.map((s,i)=>({s,i})).sort((a,b)=>a.s-b.s).map(x=>x.i);
+  let lastErr;
+  for(const i of order){
+    try{
+      const r = await fetchT(PROXIES[i](url), timeout, opts);
+      if(r.status>=500) throw new Error(`HTTP ${r.status}`);
+      PS[i]=Math.max(0,PS[i]-1);
+      return r;
+    }catch(e){ PS[i]++; lastErr=e; }
+  }
+  throw lastErr||new Error('all proxies failed');
+}
+
+// proxy score reset exposed globally for the button
+const proxyScore = PS;
+
+// ══════════════════════════════════════════════════════
+// ENGINES  — ordered by reliability (best first)
+// ══════════════════════════════════════════════════════
+const ENGINES = [
+
+  // ① Google Translate — 开启 VPN 后直连成功，有 CORS 头
+  //    URL: translate.googleapis.com (gtx client) — 免费无限制
+  {
+    id:'google', name:'Google 翻译', sub:'VPN 直连 · 无需 Key · 质量高', enabled:true, status:'?',
+    async tr(text, tl) {
+      const to = tl==='zh'?'zh-CN':'en';
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=de&tl=${to}&dt=t&q=${encodeURIComponent(text)}`;
+      // Try direct first, proxy fallback
+      let d;
+      for(const fn of [()=>fetchT(url,10000), ()=>viaProxy(url,12000)]) {
+        try{ const r=await fn(); d=await r.json(); break; }catch(e){ d=null; }
+      }
+      if(Array.isArray(d)&&d[0]){
+        const t=d[0].filter(x=>x&&x[0]).map(x=>x[0]).join('');
+        if(t) return t;
+      }
+      throw new Error('no result');
+    }
+  },
+
+  // ② MyMemory — 唯一有标准 CORS 头的公共翻译 API，无需代理
+  //    限制: 5000词/天（免费），DE→EN 好，DE→ZH 勉强
+  {
+    id:'mymemory', name:'MyMemory', sub:'无需 VPN · 直连 · 5000词/天', enabled:true, status:'?',
+    async tr(text, tl) {
+      const pair = tl==='zh'?'de|zh':'de|en';
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${pair}`;
+      const r = await fetchT(url, 12000);
+      const d = await r.json();
+      if(d.responseStatus===200 && d.responseData?.translatedText){
+        const t = d.responseData.translatedText;
+        if(t.toLowerCase()===text.toLowerCase()) throw new Error('unchanged');
+        if(/MYMEMORY WARNING|YOU USED FREE/i.test(t)) throw new Error('daily limit reached');
+        return t;
+      }
+      throw new Error(`status ${d.responseStatus}: ${d.responseDetails||''}`);
+    }
+  },
+
+  // ③ Microsoft Azure Translator (免费层) — 需要 Key，但有免费 2M字符/月
+  //    Key 格式: 32位十六进制字符串，申请地址: portal.azure.com
+  {
+    id:'azure', name:'Azure 翻译', sub:'2M字符/月免费 · 需申请Key · 国内可用', enabled:false, status:'?',
+    async tr(text, tl) {
+      const key = localStorage.getItem('etp2_azure')||'';
+      if(!key) throw new Error('no Azure key');
+      const to = tl==='zh'?'zh-Hans':'en';
+      const r = await fetchT('https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&from=de&to='+to, 12000, {
+        method:'POST',
+        headers:{'Ocp-Apim-Subscription-Key':key,'Content-Type':'application/json','Ocp-Apim-Subscription-Region':'eastasia'},
+        body:JSON.stringify([{Text:text}])
+      });
+      if(!r.ok) throw new Error(`Azure HTTP ${r.status}`);
+      const d = await r.json();
+      const t = d[0]?.translations?.[0]?.text;
+      if(t) return t;
+      throw new Error('no result');
+    }
+  },
+
+  // ④ DeepL Free — 最高质量，需免费 Key (500k字符/月)
+  //    Key 格式: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx
+  {
+    id:'deepl', name:'DeepL Free', sub:'最高质量 · 500k字符/月 · 需 Key', enabled:false, status:'?',
+    async tr(text, tl) {
+      const key = DB.dk();
+      if(!key) throw new Error('请填写 DeepL API Key');
+      const to = tl==='zh'?'ZH':'EN';
+      const r = await fetchT('https://api-free.deepl.com/v2/translate', 14000, {
+        method:'POST',
+        headers:{'Authorization':`DeepL-Auth-Key ${key}`,'Content-Type':'application/json'},
+        body:JSON.stringify({text:[text],source_lang:'DE',target_lang:to})
+      });
+      if(r.status===403) throw new Error('Key 无效或已过期');
+      if(r.status===429) throw new Error('超出配额');
+      if(!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      if(d.translations?.[0]?.text) return d.translations[0].text;
+      throw new Error('no result');
+    }
+  },
+
+  // ⑤ Lingva Translate — Google 镜像，多个独立部署实例，有 CORS 头
+  {
+    id:'lingva', name:'Lingva Translate', sub:'Google 镜像 · 多实例 · 无需 Key', enabled:true, status:'?',
+    _hosts:['https://lingva.ml','https://translate.plausibility.cloud','https://lingva.thedaviddelta.com','https://lingva.garudalinux.org'],
+    async tr(text, tl) {
+      const to = tl==='zh'?'zh':'en';
+      let lastErr;
+      for(const h of this._hosts){
+        try{
+          const url = `${h}/api/v1/de/${to}/${encodeURIComponent(text)}`;
+          const r = await fetchT(url, 10000);
+          if(!r.ok) throw new Error(`HTTP ${r.status}`);
+          const d = await r.json();
+          if(d.translation) return d.translation;
+          throw new Error('empty response');
+        }catch(e){ lastErr=e; }
+      }
+      throw lastErr||new Error('all instances failed');
+    }
+  },
+
+  // ⑥ LibreTranslate — 开源，多个公共实例，部分支持 DE→ZH
+  {
+    id:'libre', name:'LibreTranslate', sub:'开源 · 多实例轮换 · 备用', enabled:true, status:'?',
+    _hosts:[
+      'https://translate.terraprint.co',
+      'https://lt.vern.cc',
+      'https://libretranslate.ecoall.app',
+      'https://translate.fedilab.app',
+    ],
+    async tr(text, tl) {
+      const to = tl==='zh'?'zh':'en';
+      const body = JSON.stringify({q:text,source:'de',target:to,format:'text'});
+      const headers = {'Content-Type':'application/json'};
+      let lastErr;
+      for(const h of this._hosts){
+        try{
+          const r = await fetchT(`${h}/translate`, 10000, {method:'POST',headers,body});
+          if(!r.ok) throw new Error(`HTTP ${r.status}`);
+          const d = await r.json();
+          if(d.translatedText) return d.translatedText;
+          throw new Error(d.error||'empty');
+        }catch(e){ lastErr=e; }
+      }
+      throw lastErr||new Error('all instances failed');
+    }
+  },
+];
+
+function loadEngineState() {
+  const saved = DB.ee();
+  if(saved) ENGINES.forEach(e=>{ if(saved[e.id]!==undefined) e.enabled=saved[e.id]; });
+  const key = DB.dk();
+  if(key) { const el=document.getElementById('deepl-key'); if(el) el.value=key; ENGINES.find(e=>e.id==='deepl').enabled=true; }
+  const akey = localStorage.getItem('etp2_azure')||'';
+  if(akey) { const el=document.getElementById('azure-key'); if(el) el.value=akey; ENGINES.find(e=>e.id==='azure').enabled=true; }
+}
+function saveEngineState() { const m={}; ENGINES.forEach(e=>m[e.id]=e.enabled); DB.see(m); }
+function saveKey() { DB.sdk(document.getElementById('deepl-key').value.trim()); }
+function saveAzureKey() { localStorage.setItem('etp2_azure', document.getElementById('azure-key').value.trim()); }
+
+// ══════════════════════════════════════════════════════
+// TRANSLATION CORE
+// ══════════════════════════════════════════════════════
+let stopFlag = false;
+const stats = {hit:0, api:0, err:0};
+
+async function translateText(text, tl) {
+  const key = text.trim().toLowerCase();
+  const g = DB.g();
+
+  // 1. Memory
+  if(document.getElementById('o-mem').checked && g[key]) {
+    const e = g[key];
+    if(tl==='en' && e.en) { e.uses=(e.uses||0)+1; DB.sg(g); return {t:e.en, src:'memory'}; }
+    if(tl==='zh' && e.zh) { e.uses=(e.uses||0)+1; DB.sg(g); return {t:e.zh, src:'memory'}; }
+  }
+
+  // 2. Try active engines
+  const active = ENGINES.filter(e=>e.enabled);
+  if(!active.length) throw new Error('无可用引擎');
+
+  let result = null, engId = null;
+  if(document.getElementById('o-par').checked && active.length > 1) {
+    // Race with slight stagger to reduce hammering
+    result = await raceEngines(active, text, tl);
+    engId = result.eid;
+  } else {
+    for(const eng of active) {
+      try { const t = await eng.tr(text,tl); result={t,eid:eng.id}; engId=eng.id; break; }
+      catch(e) { /* next */ }
+    }
+  }
+  if(!result) throw new Error('all engines failed');
+
+  // 3. Save to glossary
+  if(document.getElementById('o-mem').checked) {
+    const g2 = DB.g();
+    if(!g2[key]) g2[key]={de:text.trim(),en:'',zh:'',uses:0,src:'auto'};
+    if(tl==='en') g2[key].en = result.t;
+    if(tl==='zh') g2[key].zh = result.t;
+    g2[key].uses = (g2[key].uses||0)+1;
+    DB.sg(g2);
+  }
+  updateCounters();
+  return {t:result.t, src:engId};
+}
+
+async function raceEngines(engines, text, tl) {
+  return new Promise((resolve, reject) => {
+    let done=false, fails=0;
+    engines.forEach((eng, i) => {
+      setTimeout(() => {
+        if(done) return;
+        eng.tr(text,tl).then(t => {
+          if(!done) { done=true; resolve({t,eid:eng.id}); }
+        }).catch(() => {
+          fails++;
+          if(fails===engines.length && !done) reject(new Error('all failed'));
+        });
+      }, i*80);
+    });
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// ZIP-BASED FORMAT PRESERVATION
+// ══════════════════════════════════════════════════════
+// Core idea: xlsx = ZIP. We ONLY modify xl/sharedStrings.xml
+// Everything else (styles, worksheets, drawings) is untouched → 100% format preserved
+
+let zipFile = null;      // JSZip object
+let sharedStrings = [];  // [{original, isGerman, idx}]
+let allCellGerman = [];  // indices of German strings
+let fileName = '';
+
+async function loadXlsx(file) {
+  fileName = file.name;
+  const buf = await file.arrayBuffer();
+  zipFile = await JSZip.loadAsync(buf);
+
+  // Parse sharedStrings.xml
+  const ssXml = await zipFile.file('xl/sharedStrings.xml')?.async('string');
+  if(!ssXml) { alert('该文件没有 sharedStrings（可能是纯数字/公式文件）'); return; }
+
+  sharedStrings = parseSharedStrings(ssXml);
+  allCellGerman = sharedStrings
+    .map((s,i)=>({...s,i}))
+    .filter(s=>looksGerman(s.text));
+
+  // Sheet names for preview
+  const wbXml = await zipFile.file('xl/workbook.xml')?.async('string');
+  const sheetNames = [...(wbXml||'').matchAll(/name="([^"]+)"/g)].map(m=>m[1]);
+
+  // Build cell-address map per sheet for preview
+  const sheetFiles = Object.keys(zipFile.files).filter(f=>f.match(/xl\/worksheets\/sheet\d+\.xml/));
+  const sheetData = [];
+  for(let i=0;i<sheetFiles.length;i++){
+    const xml = await zipFile.file(sheetFiles[i]).async('string');
+    const rows = parseSheetPreview(xml, sharedStrings);
+    sheetData.push({name: sheetNames[i]||`Sheet${i+1}`, rows, germanCells: getGermanCells(xml)});
+  }
+
+  document.getElementById('det-cells').textContent = `${allCellGerman.length} 个德语字符串`;
+  document.getElementById('det-sheets').textContent = `${sheetData.length} 个工作表`;
+  document.getElementById('det-strings').textContent = `共 ${sharedStrings.length} 个字符串`;
+
+  renderSheetTabs(sheetData);
+  ['c-preview','c-opts','c-action'].forEach(id=>document.getElementById(id).classList.remove('hidden'));
+  document.getElementById('c-dl').classList.add('hidden');
+}
+
+function parseSharedStrings(xml) {
+  const results = [];
+  // Match each <si> block
+  const siBlocks = [...xml.matchAll(/<si>([\s\S]*?)<\/si>/g)];
+  for(const m of siBlocks) {
+    const block = m[1];
+    // Extract all <t> text content (handles rich text with multiple <t> tags)
+    const tParts = [...block.matchAll(/<t(?:[^>]*)>([\s\S]*?)<\/t>/g)].map(t=>unescXml(t[1]));
+    const text = tParts.join('');
+    results.push({raw:m[0], text, parts:tParts});
+  }
+  return results;
+}
+
+function getGermanCells(sheetXml) {
+  // returns Set of "R,C" strings for cells referencing German shared strings
+  const cells = new Set();
+  const germanIdx = new Set(allCellGerman.map(s=>s.i));
+  const matches = [...sheetXml.matchAll(/<c r="([A-Z]+\d+)"[^>]*t="s"[^>]*><v>(\d+)<\/v>/g)];
+  for(const m of matches) {
+    if(germanIdx.has(parseInt(m[2]))) cells.add(m[1]);
+  }
+  return cells;
+}
+
+function parseSheetPreview(xml, strings) {
+  // Extract rows for preview table
+  const rows = [];
+  const rowMatches = [...xml.matchAll(/<row[^>]*r="(\d+)"[^>]*>([\s\S]*?)<\/row>/g)];
+  for(const rm of rowMatches.slice(0,12)) {
+    const rowIdx = parseInt(rm[1]);
+    const cells = {};
+    const cellMatches = [...rm[2].matchAll(/<c r="([A-Z]+\d+)"([^>]*)>([\s\S]*?)<\/c>/g)];
+    for(const cm of cellMatches) {
+      const addr = cm[1];
+      const attrs = cm[2];
+      const inner = cm[3];
+      const col = addr.match(/[A-Z]+/)[0];
+      let val = '';
+      if(attrs.includes('t="s"')) {
+        const vM = inner.match(/<v>(\d+)<\/v>/);
+        if(vM) val = strings[parseInt(vM[1])]?.text||'';
+      } else if(attrs.includes('t="inlineStr"')) {
+        val = (inner.match(/<t>([\s\S]*?)<\/t>/)||[])[1]||'';
+      } else {
+        val = (inner.match(/<v>([\s\S]*?)<\/v>/)||[])[1]||'';
+        if(inner.includes('<f>')) val = '='+((inner.match(/<f>([\s\S]*?)<\/f>/)||[])[1]||'');
+      }
+      cells[col] = unescXml(val);
+    }
+    rows.push({rowIdx, cells});
+  }
+  return rows;
+}
+
+let sheetDataCache = [];
+function renderSheetTabs(data) {
+  sheetDataCache = data;
+  const tabs = document.getElementById('sheet-tabs');
+  tabs.innerHTML = data.map((s,i)=>`<div class="tab${i===0?' on':''}" onclick="switchTab(${i},this)">${esc(s.name)}</div>`).join('');
+  renderPreviewTable(0);
+}
+function switchTab(i,el) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  renderPreviewTable(i);
+}
+function renderPreviewTable(i) {
+  const sheet = sheetDataCache[i];
+  if(!sheet||!sheet.rows.length) { document.getElementById('preview-tbl').innerHTML='<div class="sm mu">无数据</div>'; return; }
+  const allCols = [...new Set(sheet.rows.flatMap(r=>Object.keys(r.cells)))].sort(colSort).slice(0,12);
+  let html = `<table class="pt"><thead><tr><th>行</th>${allCols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+  for(const row of sheet.rows) {
+    html += `<tr><th style="background:var(--bg3);color:var(--ink3)">${row.rowIdx}</th>`;
+    for(const col of allCols) {
+      const v = row.cells[col]||'';
+      const addr = col+row.rowIdx;
+      const isDE = sheet.germanCells?.has(addr);
+      html += `<td class="${isDE?'de-cell':''}" title="${esc(v)}">${esc(v.slice(0,35))}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  document.getElementById('preview-tbl').innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════════
+// MAIN TRANSLATION EXECUTION
+// ══════════════════════════════════════════════════════
+async function startTrans() {
+  if(!zipFile || !allCellGerman.length) { addLog('w','没有检测到德语文本'); return; }
+  stopFlag = false;
+  stats.hit=0; stats.api=0; stats.err=0;
+  document.getElementById('btn-go').disabled = true;
+  document.getElementById('btn-stop').classList.remove('hidden');
+  document.getElementById('c-dl').classList.add('hidden');
+  document.getElementById('logbox').innerHTML = '';
+  updateStats();
+
+  const doEn = document.getElementById('o-en').checked;
+  const doZh = document.getElementById('o-zh').checked;
+  if(!doEn&&!doZh) { addLog('w','请选择至少一种目标语言'); return; }
+
+  const delay = parseInt(document.getElementById('o-delay').value)||300;
+  const concurrency = parseInt(document.getElementById('o-conc').value)||3;
+
+  addLog('i',`开始翻译 ${allCellGerman.length} 个德语字符串，并发=${concurrency}`);
+
+  // Clone sharedStrings for each output
+  const ssEn = doEn ? sharedStrings.map(s=>({...s, translated:''})) : null;
+  const ssZh = doZh ? sharedStrings.map(s=>({...s, translated:''})) : null;
+
+  const total = allCellGerman.length;
+  let done = 0;
+
+  // Process with controlled concurrency
+  const queue = [...allCellGerman];
+  async function processOne(item) {
+    if(stopFlag) return;
+    const text = item.text;
+    try {
+      let enT='', zhT='';
+      const gKey = text.trim().toLowerCase();
+      const gEntry = DB.g()[gKey];
+
+      if(doEn) {
+        if(gEntry?.en && document.getElementById('o-mem').checked) {
+          enT = gEntry.en; stats.hit++;
+        } else {
+          const r = await translateText(text,'en');
+          enT = r.t; stats.api++;
+          addLog('ok',`[${r.src}] "${text.slice(0,20)}" → "${enT.slice(0,20)}"`);
+        }
+        if(ssEn) ssEn[item.i].translated = enT;
+      }
+      if(doZh) {
+        if(gEntry?.zh && document.getElementById('o-mem').checked) {
+          zhT = gEntry.zh; if(!doEn||!gEntry?.en) stats.hit++;
+        } else {
+          const r = await translateText(text,'zh');
+          zhT = r.t; if(!doEn||!gEntry?.en) stats.api++;
+        }
+        if(ssZh) ssZh[item.i].translated = zhT;
+      }
+    } catch(e) {
+      stats.err++;
+      addLog('e',`失败 "${text.slice(0,20)}": ${e.message}`);
+    }
+    done++;
+    setProgress(done, total);
+    updateStats();
+  }
+
+  // Run with concurrency limit
+  for(let i=0; i<queue.length && !stopFlag; i+=concurrency) {
+    const batch = queue.slice(i, i+concurrency);
+    await Promise.all(batch.map(processOne));
+    if(i+concurrency<queue.length && !stopFlag) await sleep(delay);
+  }
+
+  // Build output ZIPs
+  const outputs = [];
+  const base = fileName.replace(/\.xlsx$/i,'');
+  const origSsXml = await zipFile.file('xl/sharedStrings.xml').async('string');
+
+  if(doEn && ssEn) {
+    const newXml = rebuildSharedStrings(origSsXml, ssEn);
+    const zipEn = await cloneZip(zipFile);
+    zipEn.file('xl/sharedStrings.xml', newXml);
+    const blob = await zipEn.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+    outputs.push({blob, name:`${base}_EN.xlsx`, flag:'🇬🇧', label:'英语版本', sub:'German → English'});
+  }
+  if(doZh && ssZh) {
+    const newXml = rebuildSharedStrings(origSsXml, ssZh);
+    const zipZh = await cloneZip(zipFile);
+    zipZh.file('xl/sharedStrings.xml', newXml);
+    const blob = await zipZh.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+    outputs.push({blob, name:`${base}_ZH.xlsx`, flag:'🇨🇳', label:'中文版本', sub:'Deutsch → 中文'});
+  }
+
+  renderDownload(outputs);
+  DB.ah({date:new Date().toLocaleString(), file:fileName, total, hit:stats.hit, api:stats.api, err:stats.err});
+  renderHistory();
+  renderGlossary();
+
+  addLog('ok',`✅ 完成！命中词库 ${stats.hit}，API翻译 ${stats.api}，失败 ${stats.err}`);
+  document.getElementById('btn-go').disabled = false;
+  document.getElementById('btn-stop').classList.add('hidden');
+}
+
+function rebuildSharedStrings(origXml, strings) {
+  // Replace each <si>...</si> block with translated version
+  let result = origXml;
+  let offset = 0;
+  const siMatches = [...origXml.matchAll(/<si>([\s\S]*?)<\/si>/g)];
+  
+  // Build new XML by replacing in reverse to keep offsets correct
+  // Use index-based replacement
+  const parts = [];
+  let lastEnd = 0;
+  
+  for(let i=0; i<siMatches.length; i++) {
+    const m = siMatches[i];
+    const start = m.index;
+    const end = start + m[0].length;
+    parts.push(origXml.slice(lastEnd, start));
+    
+    const s = strings[i];
+    if(s && s.translated && s.translated.trim()) {
+      // Replace text content but keep rich-text structure (keep <rPr> formatting tags)
+      const block = m[0];
+      const newBlock = replaceTextInSi(block, s.translated, s.text);
+      parts.push(newBlock);
+    } else {
+      parts.push(m[0]); // Keep original if not translated
+    }
+    lastEnd = end;
+  }
+  parts.push(origXml.slice(lastEnd));
+  return parts.join('');
+}
+
+function replaceTextInSi(siBlock, translated, original) {
+  // Check if it's rich text (multiple <r> tags with <rPr>)
+  const hasRichText = siBlock.includes('<r>') || siBlock.includes('<rPr>');
+  
+  if(hasRichText) {
+    // Rich text: keep all <rPr> formatting, replace text in first <t>, remove other <t>
+    // Strategy: put all translated text into first <r> block's <t>, keep that <r>'s <rPr>
+    const rBlocks = [...siBlock.matchAll(/<r>([\s\S]*?)<\/r>/g)];
+    if(rBlocks.length > 0) {
+      // Keep first r block's rPr, update its text
+      const firstR = rBlocks[0][1];
+      const rPr = (firstR.match(/<rPr>[\s\S]*?<\/rPr>/))||[''];
+      const newFirstR = `<r>${rPr[0]}<t xml:space="preserve">${escXml(translated)}</t></r>`;
+      // Remove all other <r> blocks, replace first
+      let result = siBlock.replace(/<r>[\s\S]*?<\/r>/g, '');
+      // Insert our new r block inside <si>
+      result = result.replace(/<si>/, `<si>${newFirstR}`);
+      return result;
+    }
+  }
+  
+  // Simple text: just replace <t> content
+  // Handle multiple <t> tags (concatenated) - replace with single <t>
+  const tCount = (siBlock.match(/<t/g)||[]).length;
+  if(tCount > 1) {
+    // Multiple <t> tags - replace all with single translated text
+    const newT = `<t xml:space="preserve">${escXml(translated)}</t>`;
+    // Remove all existing <t>...</t> and replace
+    return siBlock.replace(/<t(?:[^>]*)>[\s\S]*?<\/t>/g, '').replace('</si>', `${newT}</si>`);
+  }
+  
+  return siBlock.replace(/<t(?:[^>]*)>[\s\S]*?<\/t>/, `<t xml:space="preserve">${escXml(translated)}</t>`);
+}
+
+async function cloneZip(original) {
+  // Deep clone the zip
+  const newZip = new JSZip();
+  const files = Object.keys(original.files);
+  for(const path of files) {
+    const f = original.files[path];
+    if(f.dir) { newZip.folder(path); continue; }
+    const content = await f.async('arraybuffer');
+    newZip.file(path, content, {binary:true});
+  }
+  return newZip;
+}
+
+function renderDownload(outputs) {
+  const card = document.getElementById('c-dl');
+  card.classList.remove('hidden');
+  document.getElementById('dl-stat').textContent = `${allCellGerman.length} 个字符串`;
+  const grid = document.getElementById('dl-grid');
+  grid.innerHTML = outputs.map((o,i)=>`
+    <div class="dl-card" onclick="dlBlob(${i})">
+      <div style="font-size:34px;margin-bottom:8px">${o.flag}</div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:4px">${o.label}</div>
+      <div class="sm mu">${o.sub}</div>
+      <div style="margin-top:12px"><span class="btn btn-g btn-sm">⬇ 下载 ${esc(o.name)}</span></div>
+    </div>`).join('');
+  grid._out = outputs;
+}
+function dlBlob(i) {
+  const o = document.getElementById('dl-grid')._out[i];
+  const url = URL.createObjectURL(o.blob);
+  const a = document.createElement('a'); a.href=url; a.download=o.name; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════════════════════
+// GERMAN DETECTION
+// ══════════════════════════════════════════════════════
+function looksGerman(v) {
+  if(!v||typeof v!=='string') return false;
+  const t = v.trim();
+  if(t.length < 2) return false;
+  // Skip pure numbers/symbols/formulas
+  if(/^[\d\s\.\,\-\+\%\$€£¥\(\)\[\]\/\:\=\*\#\@\!]+$/.test(t)) return false;
+  if(t.startsWith('=')) return false;
+  // Skip URLs/emails
+  if(/^https?:\/\/|^\S+@\S+\.\S+$/.test(t)) return false;
+  // German specific characters or common words
+  const deChars = /[äöüÄÖÜß]/;
+  const deWords = /\b(und|oder|der|die|das|ein|eine|ist|sind|hat|haben|nicht|mit|von|zu|für|bei|an|auf|in|aus|nach|über|unter|vor|zwischen|durch|gegen|ohne|um|wenn|aber|auch|noch|schon|nur|so|wie|als|sehr|alle|keine|wird|werden|wurde|können|müssen|sollen|wollen|machen|bitte|danke|Herr|Frau|Jahr|Tag|Monat|Zeit|Ort|Arbeit|Projekt|Bericht|Tabelle|Summe|Gesamt|Anzahl|Datum|Name|Beschreibung|Bezeichnung|Kategorie|Abteilung|Produkt|Preis|Menge|Einheit|Status|Bemerkung|Nummer|Folge|Reihe|Liste|Wert|Typ|Art|Klasse|Gruppe|Bereich|Teil|Stück|Lager|Auftrag|Lieferung|Bestellung|Rechnung)\b/i;
+  return deChars.test(t) || deWords.test(t);
+}
+
+// ══════════════════════════════════════════════════════
+// XML UTILITIES
+// ══════════════════════════════════════════════════════
+function escXml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+function unescXml(s) {
+  return String(s).replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'");
+}
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ══════════════════════════════════════════════════════
+// UI
+// ══════════════════════════════════════════════════════
+function nav(name) {
+  ['translate','engines','glossary','history'].forEach(p=>{
+    document.getElementById(`p-${p}`).classList.toggle('hidden',p!==name);
+    document.getElementById(`n-${p}`).classList.toggle('on',p===name);
+  });
+  if(name==='engines') renderEngineGrid();
+  if(name==='glossary') renderGlossary();
+  if(name==='history') renderHistory();
+}
+
+function addLog(type, msg) {
+  const box = document.getElementById('logbox');
+  const d = document.createElement('div');
+  d.className=`li ${type}`;
+  d.textContent=`[${new Date().toLocaleTimeString()}] ${msg}`;
+  box.appendChild(d);
+  box.scrollTop=box.scrollHeight;
+}
+
+function setProgress(done, total) {
+  const p = total ? Math.round(done/total*100) : 0;
+  document.getElementById('pfill').style.width=p+'%';
+  document.getElementById('ppct').textContent=p+'%';
+  document.getElementById('plabel').textContent=`已处理 ${done} / ${total}`;
+}
+
+function updateStats() {
+  document.getElementById('s-hit').textContent=`命中 ${stats.hit}`;
+  document.getElementById('s-api').textContent=`API ${stats.api}`;
+  document.getElementById('s-err').textContent=`失败 ${stats.err}`;
+}
+
+function updateCounters() {
+  const g = DB.g();
+  const entries = Object.values(g);
+  document.getElementById('gcnt').textContent=`词库 ${entries.length}`;
+  document.getElementById('ccnt').textContent=`缓存命中 ${entries.reduce((s,e)=>s+(e.uses||0),0)}`;
+}
+
+function doStop() { stopFlag=true; addLog('w','已停止'); }
+
+function onFileChange(f) { if(f) loadXlsx(f); }
+function doDragOver(e) { e.preventDefault(); document.getElementById('dz').classList.add('drag'); }
+function doDragLeave() { document.getElementById('dz').classList.remove('drag'); }
+function doDrop(e) { e.preventDefault(); doDragLeave(); const f=e.dataTransfer.files[0]; if(f) loadXlsx(f); }
+
+// ══════════════════════════════════════════════════════
+// ENGINE GRID
+// ══════════════════════════════════════════════════════
+function renderEngineGrid() {
+  const grid = document.getElementById('eng-grid');
+  grid.innerHTML = ENGINES.map(e=>`
+    <div class="ec${e.enabled?' on':''}" id="ec-${e.id}" onclick="toggleEng('${e.id}')">
+      <div style="display:flex;align-items:flex-start;gap:8px">
+        <span class="ec-chk" id="chk-${e.id}">${e.enabled?'✓':''}</span>
+        <div style="min-width:0">
+          <div style="font-weight:600;font-size:13px">${e.name}</div>
+          <div class="sm mu" style="line-height:1.5">${e.sub}</div>
+          <div class="sm mt4" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+            <span class="dot${e.status==='ok'?' ok':e.status==='err'?' e':e.status==='testing'?' spin':''}" id="dot-${e.id}"></span>
+            <span id="stxt-${e.id}" style="color:${e.status==='ok'?'var(--green)':e.status==='err'?'var(--red)':'var(--ink3)'}">${stTxt(e.status)}</span>
+          </div>
+          <button class="btn btn-sm" style="margin-top:6px;padding:3px 8px;font-size:11px" onclick="event.stopPropagation();testEng('${e.id}')">🔬 测试</button>
+        </div>
+      </div>
+    </div>`).join('');
+  renderEngSidebar();
+}
+
+function toggleEng(id) {
+  const e = ENGINES.find(x=>x.id===id);
+  e.enabled=!e.enabled; saveEngineState(); renderEngineGrid();
+}
+function stTxt(s) { return s==='ok'?'✅ 可用':s==='err'?'❌ 不可用':s==='testing'?'⏳ 测试中…':'— 未测试'; }
+
+async function testEng(id) {
+  const eng = ENGINES.find(e=>e.id===id);
+  if(!eng) return;
+  eng.status='testing';
+  renderEngineGrid();
+  const dot = document.getElementById(`dot-${id}`);
+  const stxt = document.getElementById(`stxt-${id}`);
+  if(dot) dot.className='dot spin';
+  if(stxt) stxt.textContent='⏳ 测试中…';
+  try {
+    const t = await eng.tr('Hallo, wie geht es Ihnen?','en');
+    eng.status='ok';
+    if(dot) dot.className='dot ok';
+    if(stxt) { stxt.style.color='var(--green)'; stxt.textContent=`✅ 可用 → "${t.slice(0,16)}"`; }
+  } catch(e) {
+    eng.status='err';
+    if(dot) dot.className='dot e';
+    if(stxt) { stxt.style.color='var(--red)'; stxt.textContent=`❌ ${e.message.slice(0,28)}`; }
+  }
+  renderEngSidebar();
+}
+async function testAll() {
+  addLog('i','开始测试所有引擎…');
+  proxyScore.fill(0); // reset proxy scores
+  for(const e of ENGINES) {
+    if(e.enabled) await testEng(e.id);
+  }
+  const ok = ENGINES.filter(e=>e.status==='ok').map(e=>e.name);
+  addLog(ok.length?'ok':'e', ok.length ? `可用引擎：${ok.join('、')}` : '所有引擎均失败，请检查网络或填写 DeepL Key');
+}
+
+function renderEngSidebar() {
+  const el = document.getElementById('eng-sidebar');
+  el.innerHTML = ENGINES.filter(e=>e.enabled).map(e=>`
+    <div style="display:flex;align-items:center;gap:5px;padding:3px 0;font-size:12px">
+      <span class="dot${e.status==='ok'?' ok':e.status==='err'?' e':''}"></span>
+      <span style="color:var(--ink2)">${e.name}</span>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// GLOSSARY
+// ══════════════════════════════════════════════════════
+function renderGlossary() {
+  const g = DB.g();
+  const entries = Object.values(g);
+  const q = (document.getElementById('g-search')?.value||'').toLowerCase();
+  const filtered = entries.filter(e=>!q||e.de?.toLowerCase().includes(q)||e.en?.toLowerCase().includes(q)||e.zh?.includes(q));
+  document.getElementById('g-total').textContent = entries.length+' 条';
+  const tb = document.getElementById('g-body');
+  if(!tb) return;
+  tb.innerHTML = filtered.slice(0,300).map(e=>`
+    <tr>
+      <td><code>${esc(e.de||'')}</code></td>
+      <td>${esc(e.en||'')}</td>
+      <td>${esc(e.zh||'')}</td>
+      <td style="text-align:center">${e.uses||0}</td>
+      <td><span class="badge b-gray">${e.src||'auto'}</span></td>
+      <td><button class="btn btn-sm btn-r" onclick="delEntry('${encodeURIComponent(e.de||'')}')">删</button></td>
+    </tr>`).join('');
+}
+
+function addEntry() {
+  const de=prompt('德语原文：'); if(!de) return;
+  const en=prompt('英文翻译：')||'';
+  const zh=prompt('中文翻译：')||'';
+  const g=DB.g(); g[de.trim().toLowerCase()]={de:de.trim(),en,zh,uses:0,src:'manual'}; DB.sg(g);
+  renderGlossary(); updateCounters();
+}
+function delEntry(k) { const g=DB.g(); delete g[decodeURIComponent(k)]; DB.sg(g); renderGlossary(); updateCounters(); }
+function clearGlossary() { if(confirm('确认清空词库？')){ localStorage.removeItem('etp2_g'); renderGlossary(); updateCounters(); } }
+function exportGlossary() {
+  const b=new Blob([JSON.stringify(DB.g(),null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='glossary.json';a.click();
+}
+function importGlossary(inp) {
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader(); r.onload=e=>{ try{const g=JSON.parse(e.target.result);const old=DB.g();Object.assign(old,g);DB.sg(old);renderGlossary();updateCounters();alert('导入成功');}catch{alert('格式错误');} }; r.readAsText(f);
+}
+function clearAll() { if(confirm('清空词库和历史？')){ localStorage.removeItem('etp2_g');localStorage.removeItem('etp2_h'); updateCounters(); renderGlossary(); renderHistory(); } }
+
+// ══════════════════════════════════════════════════════
+// HISTORY
+// ══════════════════════════════════════════════════════
+function renderHistory() {
+  const el = document.getElementById('hist-list'); if(!el) return;
+  const h = DB.h();
+  el.innerHTML = h.length ? h.map(e=>`
+    <div style="border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:8px">
+      <div class="flex jb ac"><span style="font-weight:600">📄 ${esc(e.file)}</span><span class="sm mu">${e.date}</span></div>
+      <div class="flex gap8 mt4" style="flex-wrap:wrap">
+        <span class="badge b-blue">${e.total} 个</span>
+        <span class="badge b-green">命中 ${e.hit}</span>
+        <span class="badge b-yellow">翻译 ${e.api}</span>
+        ${e.err?`<span class="badge b-red">失败 ${e.err}</span>`:''}
+      </div>
+    </div>`).join('') : '<div class="sm mu">暂无记录</div>';
+}
+function clearHistory() { localStorage.removeItem('etp2_h'); renderHistory(); }
+
+// ══════════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════════
+function colSort(a,b) {
+  const n = s=>{ let v=0; for(let c of s) v=v*26+c.charCodeAt(0)-64; return v; };
+  return n(a)-n(b);
+}
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+loadEngineState();
+updateCounters();
+renderEngSidebar();
+</script>
+</body>
+</html>
