@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Excel 专业翻译工具 Pro v4</title>
+<title>Excel 专业翻译工具 Pro v5</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&family=Sora:wght@300;600;800&display=swap');
@@ -71,6 +71,7 @@ table.pt{border-collapse:collapse;font-size:11px;width:100%;min-width:400px}
 table.pt th,table.pt td{border:1px solid var(--border);padding:4px 7px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 table.pt th{background:var(--bg3);font-weight:600;position:sticky;top:0;z-index:2;font-size:11px}
 .de-cell{background:#fffbeb!important}
+.en-cell{background:#eff6ff!important}
 
 .log{background:#0d1117;border-radius:6px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:11.5px;max-height:180px;overflow-y:auto;line-height:1.7}
 .li{margin:0}.li.i{color:#79c0ff}.li.ok{color:#56d364}.li.w{color:#e3b341}.li.e{color:#ff7b72}
@@ -107,7 +108,7 @@ table.pt th{background:var(--bg3);font-weight:600;position:sticky;top:0;z-index:
 <div class="app">
 <header class="topbar">
   <div class="logo">Excel<span>Trans</span> Pro</div>
-  <span class="tag">v4 · DE→EN/ZH · 格式零损耗</span>
+  <span class="tag">v5 · DE/EN→ZH · 格式零损耗</span>
   <div class="topbar-right">
     <span id="gcnt" class="badge b-blue">词库 0</span>
     <span id="ccnt" class="badge b-green">缓存命中 0</span>
@@ -160,15 +161,32 @@ table.pt th{background:var(--bg3);font-weight:600;position:sticky;top:0;z-index:
 <div class="card hidden" id="c-opts">
   <div class="ch"><div class="ct">⚙️ 翻译设置</div></div>
   <div class="cb">
-    <div class="flex gap8 ac" style="flex-wrap:wrap;gap:16px">
-      <label style="cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" id="o-en" checked><span>输出英语版</span></label>
+    <!-- 翻译模式 -->
+    <div style="margin-bottom:14px">
+      <div class="sm" style="font-weight:600;margin-bottom:8px;color:var(--ink2)">翻译模式</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <label id="mode-de" onclick="setMode('de')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 16px;border:2px solid var(--accent);border-radius:8px;background:#eff6ff;font-weight:600;font-size:13px">
+          <input type="radio" name="tr-mode" value="de" checked style="accent-color:var(--accent)">
+          🇩🇪 德语 → 英语 / 中文
+        </label>
+        <label id="mode-en" onclick="setMode('en')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 16px;border:2px solid var(--border);border-radius:8px;background:var(--bg2);font-size:13px">
+          <input type="radio" name="tr-mode" value="en" style="accent-color:var(--accent)">
+          🇬🇧 英语 → 中文
+        </label>
+      </div>
+    </div>
+    <!-- 输出选项（仅德语模式下显示英语版选项） -->
+    <div class="flex gap8 ac" style="flex-wrap:wrap;gap:16px;margin-bottom:10px">
+      <span id="out-en-wrap" style="display:flex;align-items:center;gap:6px">
+        <label style="cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" id="o-en" checked><span>输出英语版</span></label>
+      </span>
       <label style="cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" id="o-zh" checked><span>输出中文版</span></label>
       <label style="cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" id="o-mem" checked><span>词库记忆</span></label>
       <label style="cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" id="o-par" checked><span>并行引擎</span></label>
       <label style="display:flex;align-items:center;gap:6px">请求延迟<input type="number" id="o-delay" value="300" min="0" max="5000" step="100" class="inp" style="width:64px"> ms</label>
       <label style="display:flex;align-items:center;gap:6px">并发数<input type="number" id="o-conc" value="3" min="1" max="8" class="inp" style="width:50px"></label>
     </div>
-    <div class="mt8 sm mu">💡 提示：首次翻译会较慢，相同词汇第二次直接命中词库，速度极快。引擎失败时自动降级到下一个。</div>
+    <div class="sm mu">💡 首次翻译较慢，相同词汇第二次命中词库，速度极快。引擎失败自动切换。</div>
   </div>
 </div>
 
@@ -289,7 +307,7 @@ table.pt th{background:var(--bg3);font-weight:600;position:sticky;top:0;z-index:
     </div>
     <div style="overflow:auto;max-height:480px">
       <table class="gt">
-        <thead><tr><th>🇩🇪 德语原文</th><th>🇬🇧 英文</th><th>🇨🇳 中文</th><th>次数</th><th>来源</th><th></th></tr></thead>
+        <thead><tr><th>原文</th><th>🇬🇧 英文</th><th>🇨🇳 中文</th><th>次数</th><th>来源</th><th></th></tr></thead>
         <tbody id="g-body"></tbody>
       </table>
     </div>
@@ -379,10 +397,10 @@ const ENGINES = [
   //    URL: translate.googleapis.com (gtx client) — 免费无限制
   {
     id:'google', name:'Google 翻译', sub:'VPN 直连 · 无需 Key · 质量高', enabled:true, status:'?',
-    async tr(text, tl) {
+    async tr(text, sl, tl) {
+      const from = sl||'de';
       const to = tl==='zh'?'zh-CN':'en';
-      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=de&tl=${to}&dt=t&q=${encodeURIComponent(text)}`;
-      // Try direct first, proxy fallback
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`;
       let d;
       for(const fn of [()=>fetchT(url,10000), ()=>viaProxy(url,12000)]) {
         try{ const r=await fn(); d=await r.json(); break; }catch(e){ d=null; }
@@ -399,8 +417,9 @@ const ENGINES = [
   //    限制: 5000词/天（免费），DE→EN 好，DE→ZH 勉强
   {
     id:'mymemory', name:'MyMemory', sub:'无需 VPN · 直连 · 5000词/天', enabled:true, status:'?',
-    async tr(text, tl) {
-      const pair = tl==='zh'?'de|zh':'de|en';
+    async tr(text, sl, tl) {
+      const from = sl||'de';
+      const pair = tl==='zh'?`${from}|zh`:`${from}|en`;
       const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${pair}`;
       const r = await fetchT(url, 12000);
       const d = await r.json();
@@ -418,11 +437,12 @@ const ENGINES = [
   //    Key 格式: 32位十六进制字符串，申请地址: portal.azure.com
   {
     id:'azure', name:'Azure 翻译', sub:'2M字符/月免费 · 需申请Key · 国内可用', enabled:false, status:'?',
-    async tr(text, tl) {
+    async tr(text, sl, tl) {
       const key = localStorage.getItem('etp2_azure')||'';
       if(!key) throw new Error('no Azure key');
+      const from = sl||'de';
       const to = tl==='zh'?'zh-Hans':'en';
-      const r = await fetchT('https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&from=de&to='+to, 12000, {
+      const r = await fetchT(`https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&from=${from}&to=`+to, 12000, {
         method:'POST',
         headers:{'Ocp-Apim-Subscription-Key':key,'Content-Type':'application/json','Ocp-Apim-Subscription-Region':'eastasia'},
         body:JSON.stringify([{Text:text}])
@@ -439,14 +459,15 @@ const ENGINES = [
   //    Key 格式: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx
   {
     id:'deepl', name:'DeepL Free', sub:'最高质量 · 500k字符/月 · 需 Key', enabled:false, status:'?',
-    async tr(text, tl) {
+    async tr(text, sl, tl) {
       const key = DB.dk();
       if(!key) throw new Error('请填写 DeepL API Key');
+      const from = (sl||'de').toUpperCase();
       const to = tl==='zh'?'ZH':'EN';
       const r = await fetchT('https://api-free.deepl.com/v2/translate', 14000, {
         method:'POST',
         headers:{'Authorization':`DeepL-Auth-Key ${key}`,'Content-Type':'application/json'},
-        body:JSON.stringify({text:[text],source_lang:'DE',target_lang:to})
+        body:JSON.stringify({text:[text],source_lang:from,target_lang:to})
       });
       if(r.status===403) throw new Error('Key 无效或已过期');
       if(r.status===429) throw new Error('超出配额');
@@ -461,12 +482,13 @@ const ENGINES = [
   {
     id:'lingva', name:'Lingva Translate', sub:'Google 镜像 · 多实例 · 无需 Key', enabled:true, status:'?',
     _hosts:['https://lingva.ml','https://translate.plausibility.cloud','https://lingva.thedaviddelta.com','https://lingva.garudalinux.org'],
-    async tr(text, tl) {
+    async tr(text, sl, tl) {
+      const from = sl||'de';
       const to = tl==='zh'?'zh':'en';
       let lastErr;
       for(const h of this._hosts){
         try{
-          const url = `${h}/api/v1/de/${to}/${encodeURIComponent(text)}`;
+          const url = `${h}/api/v1/${from}/${to}/${encodeURIComponent(text)}`;
           const r = await fetchT(url, 10000);
           if(!r.ok) throw new Error(`HTTP ${r.status}`);
           const d = await r.json();
@@ -487,9 +509,10 @@ const ENGINES = [
       'https://libretranslate.ecoall.app',
       'https://translate.fedilab.app',
     ],
-    async tr(text, tl) {
+    async tr(text, sl, tl) {
+      const from = sl||'de';
       const to = tl==='zh'?'zh':'en';
-      const body = JSON.stringify({q:text,source:'de',target:to,format:'text'});
+      const body = JSON.stringify({q:text,source:from,target:to,format:'text'});
       const headers = {'Content-Type':'application/json'};
       let lastErr;
       for(const h of this._hosts){
@@ -522,13 +545,34 @@ function saveAzureKey() { localStorage.setItem('etp2_azure', document.getElement
 // TRANSLATION CORE
 // ══════════════════════════════════════════════════════
 let stopFlag = false;
+let trMode = 'de'; // 'de' = DE→EN/ZH, 'en' = EN→ZH
 const stats = {hit:0, api:0, err:0};
 
+function setMode(m) {
+  trMode = m;
+  // Visual update for mode buttons
+  document.getElementById('mode-de').style.borderColor = m==='de' ? 'var(--accent)' : 'var(--border)';
+  document.getElementById('mode-de').style.background  = m==='de' ? '#eff6ff' : 'var(--bg2)';
+  document.getElementById('mode-de').style.fontWeight  = m==='de' ? '600' : '400';
+  document.getElementById('mode-en').style.borderColor = m==='en' ? 'var(--accent)' : 'var(--border)';
+  document.getElementById('mode-en').style.background  = m==='en' ? '#eff6ff' : 'var(--bg2)';
+  document.getElementById('mode-en').style.fontWeight  = m==='en' ? '600' : '400';
+  // EN→ZH mode: hide "输出英语版" checkbox (output is always ZH only)
+  document.getElementById('out-en-wrap').style.display = m==='en' ? 'none' : 'flex';
+  if(m==='en') document.getElementById('o-en').checked = false;
+  else document.getElementById('o-en').checked = true;
+  // Re-analyze file if already loaded
+  if(zipFile) reAnalyze();
+}
+
 async function translateText(text, tl) {
+  // tl = target language: 'en' or 'zh'
+  // sl = source language from global trMode: 'de' or 'en'
+  const sl = trMode;
   const key = text.trim().toLowerCase();
   const g = DB.g();
 
-  // 1. Memory
+  // 1. Memory check
   if(document.getElementById('o-mem').checked && g[key]) {
     const e = g[key];
     if(tl==='en' && e.en) { e.uses=(e.uses||0)+1; DB.sg(g); return {t:e.en, src:'memory'}; }
@@ -541,12 +585,11 @@ async function translateText(text, tl) {
 
   let result = null, engId = null;
   if(document.getElementById('o-par').checked && active.length > 1) {
-    // Race with slight stagger to reduce hammering
-    result = await raceEngines(active, text, tl);
+    result = await raceEngines(active, text, sl, tl);
     engId = result.eid;
   } else {
     for(const eng of active) {
-      try { const t = await eng.tr(text,tl); result={t,eid:eng.id}; engId=eng.id; break; }
+      try { const t = await eng.tr(text, sl, tl); result={t,eid:eng.id}; engId=eng.id; break; }
       catch(e) { /* next */ }
     }
   }
@@ -555,7 +598,9 @@ async function translateText(text, tl) {
   // 3. Save to glossary
   if(document.getElementById('o-mem').checked) {
     const g2 = DB.g();
-    if(!g2[key]) g2[key]={de:text.trim(),en:'',zh:'',uses:0,src:'auto'};
+    if(!g2[key]) g2[key]={de:'', en_src:'', en:'', zh:'', uses:0, src:'auto'};
+    if(sl==='de') g2[key].de = text.trim();
+    else g2[key].en_src = text.trim();
     if(tl==='en') g2[key].en = result.t;
     if(tl==='zh') g2[key].zh = result.t;
     g2[key].uses = (g2[key].uses||0)+1;
@@ -565,13 +610,13 @@ async function translateText(text, tl) {
   return {t:result.t, src:engId};
 }
 
-async function raceEngines(engines, text, tl) {
+async function raceEngines(engines, text, sl, tl) {
   return new Promise((resolve, reject) => {
     let done=false, fails=0;
     engines.forEach((eng, i) => {
       setTimeout(() => {
         if(done) return;
-        eng.tr(text,tl).then(t => {
+        eng.tr(text, sl, tl).then(t => {
           if(!done) { done=true; resolve({t,eid:eng.id}); }
         }).catch(() => {
           fails++;
@@ -588,39 +633,57 @@ async function raceEngines(engines, text, tl) {
 // Core idea: xlsx = ZIP. We ONLY modify xl/sharedStrings.xml
 // Everything else (styles, worksheets, drawings) is untouched → 100% format preserved
 
-let zipFile = null;      // JSZip object
-let sharedStrings = [];  // [{original, isGerman, idx}]
-let allCellGerman = [];  // indices of German strings
+let zipFile = null;
+let sharedStrings = [];
+let allCellTarget = []; // German or English strings to translate
 let fileName = '';
+
+async function reAnalyze() {
+  if(!zipFile) return;
+  sharedStrings = parseSharedStrings(await zipFile.file('xl/sharedStrings.xml').async('string'));
+  allCellTarget = sharedStrings.map((s,i)=>({...s,i})).filter(s=>trMode==='en' ? looksEnglish(s.text) : looksGerman(s.text));
+  const label = trMode==='en' ? '英语' : '德语';
+  document.getElementById('det-cells').textContent = `${allCellTarget.length} 个${label}字符串`;
+  document.getElementById('det-strings').textContent = `共 ${sharedStrings.length} 个字符串`;
+  // Update preview highlight
+  const sheetFiles = Object.keys(zipFile.files).filter(f=>f.match(/xl\/worksheets\/sheet\d+\.xml/));
+  const wbXml = await zipFile.file('xl/workbook.xml')?.async('string');
+  const sheetNames = [...(wbXml||'').matchAll(/name="([^"]+)"/g)].map(m=>m[1]);
+  const sheetData = [];
+  for(let i=0;i<sheetFiles.length;i++){
+    const xml = await zipFile.file(sheetFiles[i]).async('string');
+    const rows = parseSheetPreview(xml, sharedStrings);
+    sheetData.push({name:sheetNames[i]||`Sheet${i+1}`, rows, targetCells:getTargetCells(xml)});
+  }
+  renderSheetTabs(sheetData);
+}
 
 async function loadXlsx(file) {
   fileName = file.name;
+  document.getElementById('finfo').textContent = `${file.name} (${(file.size/1024).toFixed(1)} KB)`;
   const buf = await file.arrayBuffer();
   zipFile = await JSZip.loadAsync(buf);
 
-  // Parse sharedStrings.xml
   const ssXml = await zipFile.file('xl/sharedStrings.xml')?.async('string');
   if(!ssXml) { alert('该文件没有 sharedStrings（可能是纯数字/公式文件）'); return; }
 
   sharedStrings = parseSharedStrings(ssXml);
-  allCellGerman = sharedStrings
+  allCellTarget = sharedStrings
     .map((s,i)=>({...s,i}))
-    .filter(s=>looksGerman(s.text));
+    .filter(s=>trMode==='en' ? looksEnglish(s.text) : looksGerman(s.text));
 
-  // Sheet names for preview
   const wbXml = await zipFile.file('xl/workbook.xml')?.async('string');
   const sheetNames = [...(wbXml||'').matchAll(/name="([^"]+)"/g)].map(m=>m[1]);
-
-  // Build cell-address map per sheet for preview
   const sheetFiles = Object.keys(zipFile.files).filter(f=>f.match(/xl\/worksheets\/sheet\d+\.xml/));
   const sheetData = [];
   for(let i=0;i<sheetFiles.length;i++){
     const xml = await zipFile.file(sheetFiles[i]).async('string');
     const rows = parseSheetPreview(xml, sharedStrings);
-    sheetData.push({name: sheetNames[i]||`Sheet${i+1}`, rows, germanCells: getGermanCells(xml)});
+    sheetData.push({name:sheetNames[i]||`Sheet${i+1}`, rows, targetCells:getTargetCells(xml)});
   }
 
-  document.getElementById('det-cells').textContent = `${allCellGerman.length} 个德语字符串`;
+  const label = trMode==='en' ? '英语' : '德语';
+  document.getElementById('det-cells').textContent = `${allCellTarget.length} 个${label}字符串`;
   document.getElementById('det-sheets').textContent = `${sheetData.length} 个工作表`;
   document.getElementById('det-strings').textContent = `共 ${sharedStrings.length} 个字符串`;
 
@@ -643,13 +706,12 @@ function parseSharedStrings(xml) {
   return results;
 }
 
-function getGermanCells(sheetXml) {
-  // returns Set of "R,C" strings for cells referencing German shared strings
+function getTargetCells(sheetXml) {
   const cells = new Set();
-  const germanIdx = new Set(allCellGerman.map(s=>s.i));
+  const targetIdx = new Set(allCellTarget.map(s=>s.i));
   const matches = [...sheetXml.matchAll(/<c r="([A-Z]+\d+)"[^>]*t="s"[^>]*><v>(\d+)<\/v>/g)];
   for(const m of matches) {
-    if(germanIdx.has(parseInt(m[2]))) cells.add(m[1]);
+    if(targetIdx.has(parseInt(m[2]))) cells.add(m[1]);
   }
   return cells;
 }
@@ -700,14 +762,15 @@ function renderPreviewTable(i) {
   const sheet = sheetDataCache[i];
   if(!sheet||!sheet.rows.length) { document.getElementById('preview-tbl').innerHTML='<div class="sm mu">无数据</div>'; return; }
   const allCols = [...new Set(sheet.rows.flatMap(r=>Object.keys(r.cells)))].sort(colSort).slice(0,12);
+  const hlClass = trMode==='en' ? 'en-cell' : 'de-cell';
   let html = `<table class="pt"><thead><tr><th>行</th>${allCols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>`;
   for(const row of sheet.rows) {
     html += `<tr><th style="background:var(--bg3);color:var(--ink3)">${row.rowIdx}</th>`;
     for(const col of allCols) {
       const v = row.cells[col]||'';
       const addr = col+row.rowIdx;
-      const isDE = sheet.germanCells?.has(addr);
-      html += `<td class="${isDE?'de-cell':''}" title="${esc(v)}">${esc(v.slice(0,35))}</td>`;
+      const isTarget = sheet.targetCells?.has(addr);
+      html += `<td class="${isTarget?hlClass:''}" title="${esc(v)}">${esc(v.slice(0,35))}</td>`;
     }
     html += '</tr>';
   }
@@ -719,7 +782,10 @@ function renderPreviewTable(i) {
 // MAIN TRANSLATION EXECUTION
 // ══════════════════════════════════════════════════════
 async function startTrans() {
-  if(!zipFile || !allCellGerman.length) { addLog('w','没有检测到德语文本'); return; }
+  if(!zipFile || !allCellTarget.length) {
+    addLog('w', trMode==='en' ? '没有检测到英语文本' : '没有检测到德语文本');
+    return;
+  }
   stopFlag = false;
   stats.hit=0; stats.api=0; stats.err=0;
   document.getElementById('btn-go').disabled = true;
@@ -728,24 +794,23 @@ async function startTrans() {
   document.getElementById('logbox').innerHTML = '';
   updateStats();
 
-  const doEn = document.getElementById('o-en').checked;
+  const doEn = trMode==='de' && document.getElementById('o-en').checked;
   const doZh = document.getElementById('o-zh').checked;
   if(!doEn&&!doZh) { addLog('w','请选择至少一种目标语言'); return; }
 
   const delay = parseInt(document.getElementById('o-delay').value)||300;
   const concurrency = parseInt(document.getElementById('o-conc').value)||3;
+  const srcLabel = trMode==='en' ? '英语' : '德语';
 
-  addLog('i',`开始翻译 ${allCellGerman.length} 个德语字符串，并发=${concurrency}`);
+  addLog('i',`开始翻译 ${allCellTarget.length} 个${srcLabel}字符串，并发=${concurrency}`);
 
-  // Clone sharedStrings for each output
   const ssEn = doEn ? sharedStrings.map(s=>({...s, translated:''})) : null;
   const ssZh = doZh ? sharedStrings.map(s=>({...s, translated:''})) : null;
 
-  const total = allCellGerman.length;
+  const total = allCellTarget.length;
   let done = 0;
 
-  // Process with controlled concurrency
-  const queue = [...allCellGerman];
+  const queue = [...allCellTarget];
   async function processOne(item) {
     if(stopFlag) return;
     const text = item.text;
@@ -770,6 +835,7 @@ async function startTrans() {
         } else {
           const r = await translateText(text,'zh');
           zhT = r.t; if(!doEn||!gEntry?.en) stats.api++;
+          addLog('ok',`[${r.src}] "${text.slice(0,20)}" → "${zhT.slice(0,20)}"`);
         }
         if(ssZh) ssZh[item.i].translated = zhT;
       }
@@ -782,7 +848,6 @@ async function startTrans() {
     updateStats();
   }
 
-  // Run with concurrency limit
   for(let i=0; i<queue.length && !stopFlag; i+=concurrency) {
     const batch = queue.slice(i, i+concurrency);
     await Promise.all(batch.map(processOne));
@@ -806,11 +871,12 @@ async function startTrans() {
     const zipZh = await cloneZip(zipFile);
     zipZh.file('xl/sharedStrings.xml', newXml);
     const blob = await zipZh.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
-    outputs.push({blob, name:`${base}_ZH.xlsx`, flag:'🇨🇳', label:'中文版本', sub:'Deutsch → 中文'});
+    const subLabel = trMode==='en' ? 'English → 中文' : 'Deutsch → 中文';
+    outputs.push({blob, name:`${base}_ZH.xlsx`, flag:'🇨🇳', label:'中文版本', sub:subLabel});
   }
 
-  renderDownload(outputs);
-  DB.ah({date:new Date().toLocaleString(), file:fileName, total, hit:stats.hit, api:stats.api, err:stats.err});
+  renderDownload(outputs, total);
+  DB.ah({date:new Date().toLocaleString(), file:fileName, mode:trMode, total, hit:stats.hit, api:stats.api, err:stats.err});
   renderHistory();
   renderGlossary();
 
@@ -898,10 +964,10 @@ async function cloneZip(original) {
   return newZip;
 }
 
-function renderDownload(outputs) {
+function renderDownload(outputs, total) {
   const card = document.getElementById('c-dl');
   card.classList.remove('hidden');
-  document.getElementById('dl-stat').textContent = `${allCellGerman.length} 个字符串`;
+  document.getElementById('dl-stat').textContent = `${total} 个字符串`;
   const grid = document.getElementById('dl-grid');
   grid.innerHTML = outputs.map((o,i)=>`
     <div class="dl-card" onclick="dlBlob(${i})">
@@ -938,8 +1004,23 @@ function looksGerman(v) {
 }
 
 // ══════════════════════════════════════════════════════
-// XML UTILITIES
+// ENGLISH DETECTION
 // ══════════════════════════════════════════════════════
+function looksEnglish(v) {
+  if(!v||typeof v!=='string') return false;
+  const t = v.trim();
+  if(t.length < 2) return false;
+  // Skip numbers/symbols/formulas
+  if(/^[\d\s\.\,\-\+\%\$€£¥\(\)\[\]\/\:\=\*\#\@\!]+$/.test(t)) return false;
+  if(t.startsWith('=')) return false;
+  if(/^https?:\/\/|^\S+@\S+\.\S+$/.test(t)) return false;
+  // No German/Chinese chars
+  if(/[äöüÄÖÜß\u4e00-\u9fff]/.test(t)) return false;
+  // Must contain common English words or be mostly ASCII alpha
+  const enWords = /\b(the|a|an|and|or|of|in|on|at|to|for|with|is|are|was|were|has|have|had|not|by|from|this|that|which|be|been|as|it|its|will|can|may|all|no|do|but|we|our|your|their|name|date|type|status|total|number|amount|quantity|unit|price|order|report|project|category|description|product|delivery|invoice|department|value|group|part|stock|list|note|item|section|version|code|id|ref)\b/i;
+  const asciiAlpha = /^[a-zA-Z\s\.\,\-\:\;\!\?\(\)\[\]\'\"\/\&\%\+\=\_\#\@\*\d]+$/;
+  return enWords.test(t) || (asciiAlpha.test(t) && /[a-zA-Z]{2,}/.test(t) && t.length >= 3);
+}
 function escXml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
 }
@@ -1117,6 +1198,7 @@ function renderHistory() {
     <div style="border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:8px">
       <div class="flex jb ac"><span style="font-weight:600">📄 ${esc(e.file)}</span><span class="sm mu">${e.date}</span></div>
       <div class="flex gap8 mt4" style="flex-wrap:wrap">
+        <span class="badge b-gray">${e.mode==='en'?'🇬🇧→🇨🇳 EN→ZH':'🇩🇪→ DE→EN/ZH'}</span>
         <span class="badge b-blue">${e.total} 个</span>
         <span class="badge b-green">命中 ${e.hit}</span>
         <span class="badge b-yellow">翻译 ${e.api}</span>
