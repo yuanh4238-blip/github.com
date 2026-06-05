@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Excel 专业翻译工具 Pro v5</title>
+<title>Office 专业翻译工具 Pro v5</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&family=Sora:wght@300;600;800&display=swap');
@@ -72,6 +72,7 @@ table.pt th,table.pt td{border:1px solid var(--border);padding:4px 7px;max-width
 table.pt th{background:var(--bg3);font-weight:600;position:sticky;top:0;z-index:2;font-size:11px}
 .de-cell{background:#fffbeb!important}
 .en-cell{background:#eff6ff!important}
+.zh-cell{background:#fef2f2!important}
 
 .log{background:#0d1117;border-radius:6px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:11.5px;max-height:180px;overflow-y:auto;line-height:1.7}
 .li{margin:0}.li.i{color:#79c0ff}.li.ok{color:#56d364}.li.w{color:#e3b341}.li.e{color:#ff7b72}
@@ -107,8 +108,8 @@ table.pt th{background:var(--bg3);font-weight:600;position:sticky;top:0;z-index:
 <body>
 <div class="app">
 <header class="topbar">
-  <div class="logo">Excel<span>Trans</span> Pro</div>
-  <span class="tag">v5 · DE/EN→ZH · 格式零损耗</span>
+  <div class="logo">Office<span>Trans</span> Pro</div>
+  <span class="tag">v5 · Excel DE/EN→ZH · Word 中↔英 · 格式零损耗</span>
   <div class="topbar-right">
     <span id="gcnt" class="badge b-blue">词库 0</span>
     <span id="ccnt" class="badge b-green">缓存命中 0</span>
@@ -134,13 +135,13 @@ table.pt th{background:var(--bg3);font-weight:600;position:sticky;top:0;z-index:
 <div id="p-translate">
 
 <div class="card">
-  <div class="ch"><div class="ct">📁 上传 Excel 文件</div><span id="finfo" class="sm mu"></span></div>
+  <div class="ch"><div class="ct">📁 上传文件</div><span id="finfo" class="sm mu"></span></div>
   <div class="cb">
     <div class="dropzone" id="dz" ondragover="doDragOver(event)" ondragleave="doDragLeave()" ondrop="doDrop(event)">
-      <input type="file" id="fileInput" accept=".xlsx" onchange="onFileChange(this.files[0])">
-      <div style="font-size:32px;margin-bottom:8px">📊</div>
-      <div style="font-weight:600;font-size:15px;margin-bottom:4px">点击上传或拖放 .xlsx 文件</div>
-      <div class="sm mu">格式零损耗 · 多工作表 · 公式完全保留 · 仅支持 .xlsx</div>
+      <input type="file" id="fileInput" accept=".xlsx,.docx" onchange="onFileChange(this.files[0])">
+      <div id="dz-icon" style="font-size:32px;margin-bottom:8px">📊 📄</div>
+      <div style="font-weight:600;font-size:15px;margin-bottom:4px">点击上传或拖放 .xlsx / .docx 文件</div>
+      <div class="sm mu">格式零损耗 · Excel 多工作表/公式保留 · Word 字体/样式保留</div>
     </div>
   </div>
 </div>
@@ -161,9 +162,9 @@ table.pt th{background:var(--bg3);font-weight:600;position:sticky;top:0;z-index:
 <div class="card hidden" id="c-opts">
   <div class="ch"><div class="ct">⚙️ 翻译设置</div></div>
   <div class="cb">
-    <!-- 翻译模式 -->
-    <div style="margin-bottom:14px">
-      <div class="sm" style="font-weight:600;margin-bottom:8px;color:var(--ink2)">翻译模式</div>
+    <!-- Excel 翻译模式 -->
+    <div id="excel-mode-wrap" style="margin-bottom:14px">
+      <div class="sm" style="font-weight:600;margin-bottom:8px;color:var(--ink2)">翻译模式（Excel）</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <label id="mode-de" onclick="setMode('de')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 16px;border:2px solid var(--accent);border-radius:8px;background:#eff6ff;font-weight:600;font-size:13px">
           <input type="radio" name="tr-mode" value="de" checked style="accent-color:var(--accent)">
@@ -174,6 +175,21 @@ table.pt th{background:var(--bg3);font-weight:600;position:sticky;top:0;z-index:
           🇬🇧 英语 → 中文
         </label>
       </div>
+    </div>
+    <!-- Word 翻译模式 -->
+    <div id="word-mode-wrap" class="hidden" style="margin-bottom:14px">
+      <div class="sm" style="font-weight:600;margin-bottom:8px;color:var(--ink2)">翻译模式（Word）</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <label id="wmode-zh" onclick="setWordMode('zh')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 16px;border:2px solid var(--accent);border-radius:8px;background:#eff6ff;font-weight:600;font-size:13px">
+          <input type="radio" name="word-tr-mode" value="zh" checked style="accent-color:var(--accent)">
+          🇨🇳 中文 → 英文
+        </label>
+        <label id="wmode-en" onclick="setWordMode('en')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 16px;border:2px solid var(--border);border-radius:8px;background:var(--bg2);font-size:13px">
+          <input type="radio" name="word-tr-mode" value="en" style="accent-color:var(--accent)">
+          🇬🇧 英文 → 中文
+        </label>
+      </div>
+      <div class="sm mu mt4">仅替换段落文字，字体、字号、颜色、加粗等 run 级格式原样保留</div>
     </div>
     <!-- 输出选项（仅德语模式下显示英语版选项） -->
     <div class="flex gap8 ac" style="flex-wrap:wrap;gap:16px;margin-bottom:10px">
@@ -215,7 +231,7 @@ table.pt th{background:var(--bg3);font-weight:600;position:sticky;top:0;z-index:
   <div class="ch"><div class="ct">✅ 翻译完成</div><span id="dl-stat" class="badge b-green"></span></div>
   <div class="cb">
     <div class="dl-grid" id="dl-grid"></div>
-    <div class="mt8 sm mu">✓ 所有格式、颜色、公式、合并单元格均原样保留（ZIP 级精确替换）</div>
+    <div class="mt8 sm mu" id="dl-note">✓ 所有格式、颜色、公式、合并单元格均原样保留（ZIP 级精确替换）</div>
   </div>
 </div>
 
@@ -628,6 +644,295 @@ async function raceEngines(engines, text, sl, tl) {
 }
 
 // ══════════════════════════════════════════════════════
+// WORD TRANSLATION CORE  (ZH↔EN, Excel logic untouched)
+// ══════════════════════════════════════════════════════
+let fileType = null; // 'xlsx' | 'docx'
+let wordMode = 'zh'; // 'zh' = CN→EN, 'en' = EN→ZH
+let docxZip = null;
+let docxTargets = [];
+let docxFileMap = [];
+
+function setWordMode(m) {
+  wordMode = m;
+  document.getElementById('wmode-zh').style.borderColor = m==='zh' ? 'var(--accent)' : 'var(--border)';
+  document.getElementById('wmode-zh').style.background  = m==='zh' ? '#eff6ff' : 'var(--bg2)';
+  document.getElementById('wmode-zh').style.fontWeight  = m==='zh' ? '600' : '400';
+  document.getElementById('wmode-en').style.borderColor = m==='en' ? 'var(--accent)' : 'var(--border)';
+  document.getElementById('wmode-en').style.background  = m==='en' ? '#eff6ff' : 'var(--bg2)';
+  document.getElementById('wmode-en').style.fontWeight  = m==='en' ? '600' : '400';
+  if(docxZip) reAnalyzeDocx();
+}
+
+function docxLooksTarget(text) {
+  return wordMode === 'en' ? looksEnglish(text) : looksChinese(text);
+}
+
+function wordGlossaryKey(text) {
+  return wordMode === 'en' ? text.trim().toLowerCase() : text.trim();
+}
+
+async function translateTextWord(text) {
+  const sl = wordMode === 'en' ? 'en' : 'zh';
+  const tl = wordMode === 'en' ? 'zh' : 'en';
+  const key = wordGlossaryKey(text);
+  const g = DB.g();
+
+  if(document.getElementById('o-mem').checked) {
+    if(wordMode === 'en' && g[key]?.zh) {
+      g[key].uses = (g[key].uses||0)+1;
+      if(!g[key].en_src) g[key].en_src = text.trim();
+      DB.sg(g);
+      return {t:g[key].zh, src:'memory'};
+    }
+    if(wordMode === 'zh' && g[key]?.en) {
+      g[key].uses = (g[key].uses||0)+1;
+      if(!g[key].zh) g[key].zh = text.trim();
+      DB.sg(g);
+      return {t:g[key].en, src:'memory'};
+    }
+  }
+
+  const active = ENGINES.filter(e=>e.enabled);
+  if(!active.length) throw new Error('无可用引擎');
+
+  let result = null;
+  if(document.getElementById('o-par').checked && active.length > 1) {
+    result = await raceEngines(active, text, sl, tl);
+  } else {
+    for(const eng of active) {
+      try { result = await eng.tr(text, sl, tl); result = {t:result, eid:eng.id}; break; }
+      catch(e) { /* next */ }
+    }
+  }
+  if(!result) throw new Error('all engines failed');
+
+  if(document.getElementById('o-mem').checked) {
+    const g2 = DB.g();
+    if(!g2[key]) g2[key] = {de:'', en_src:'', en:'', zh:'', uses:0, src:'auto'};
+    if(wordMode === 'en') {
+      g2[key].en_src = text.trim();
+      g2[key].zh = result.t;
+    } else {
+      g2[key].zh = text.trim();
+      g2[key].en = result.t;
+    }
+    g2[key].uses = (g2[key].uses||0)+1;
+    DB.sg(g2);
+  }
+  updateCounters();
+  return {t:result.t, src:result.eid};
+}
+
+const DOCX_XML_RE = /^word\/(document|header\d+|footer\d+|footnotes|endnotes)\.xml$/i;
+
+function extractDocxParagraphs(xml) {
+  const results = [];
+  const pMatches = [...xml.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)];
+  for(const m of pMatches) {
+    const pBlock = m[0];
+    const tParts = [...pBlock.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map(t=>unescXml(t[1]));
+    const text = tParts.join('');
+    if(!text.trim()) continue;
+    results.push({start:m.index, end:m.index+m[0].length, pBlock, text});
+  }
+  return results;
+}
+
+function replaceDocxParagraphText(pBlock, translated) {
+  let first = true;
+  return pBlock.replace(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g, (match) => {
+    if(first) {
+      first = false;
+      const preserve = match.includes('xml:space="preserve"') || /^\s|\s$/.test(translated);
+      const attr = preserve ? ' xml:space="preserve"' : '';
+      return `<w:t${attr}>${escXml(translated)}</w:t>`;
+    }
+    const attr = match.includes('xml:space="preserve"') ? ' xml:space="preserve"' : '';
+    return `<w:t${attr}></w:t>`;
+  });
+}
+
+async function analyzeDocxContent() {
+  docxTargets = [];
+  docxFileMap = [];
+  const textMap = new Map();
+
+  const xmlFiles = Object.keys(docxZip.files).filter(p => DOCX_XML_RE.test(p)).sort();
+  for(const path of xmlFiles) {
+    const xml = await docxZip.file(path).async('string');
+    const paragraphs = extractDocxParagraphs(xml);
+    const matched = [];
+    for(const p of paragraphs) {
+      if(!docxLooksTarget(p.text)) continue;
+      if(!textMap.has(p.text)) {
+        textMap.set(p.text, textMap.size);
+        docxTargets.push({i:textMap.get(p.text), text:p.text});
+      }
+      p.textId = textMap.get(p.text);
+      matched.push(p);
+    }
+    if(matched.length) docxFileMap.push({path, xml, paragraphs:matched});
+  }
+  return xmlFiles.length;
+}
+
+async function reAnalyzeDocx() {
+  if(!docxZip) return;
+  const partCount = await analyzeDocxContent();
+  const label = wordMode === 'en' ? '英语' : '中文';
+  document.getElementById('det-cells').textContent = `${docxTargets.length} 个${label}段落（去重）`;
+  document.getElementById('det-sheets').textContent = `${docxFileMap.length} 个 XML 部件`;
+  document.getElementById('det-strings').textContent = `共扫描 ${partCount} 个部件`;
+  renderDocxPreview();
+}
+
+async function loadDocx(file) {
+  fileType = 'docx';
+  zipFile = null;
+  fileName = file.name;
+  document.getElementById('finfo').textContent = `${file.name} (${(file.size/1024).toFixed(1)} KB) · Word`;
+  const buf = await file.arrayBuffer();
+  docxZip = await JSZip.loadAsync(buf);
+
+  const docXml = await docxZip.file('word/document.xml')?.async('string');
+  if(!docXml) { alert('无效的 Word 文件（缺少 document.xml）'); fileType=null; docxZip=null; return; }
+
+  const partCount = await analyzeDocxContent();
+  updateFileTypeUI();
+
+  const label = wordMode === 'en' ? '英语' : '中文';
+  document.getElementById('det-cells').textContent = `${docxTargets.length} 个${label}段落（去重）`;
+  document.getElementById('det-sheets').textContent = `${docxFileMap.length} 个 XML 部件`;
+  document.getElementById('det-strings').textContent = `共扫描 ${partCount} 个部件`;
+  document.getElementById('sheet-tabs').innerHTML = '';
+  renderDocxPreview();
+
+  ['c-preview','c-opts','c-action'].forEach(id=>document.getElementById(id).classList.remove('hidden'));
+  document.getElementById('c-dl').classList.add('hidden');
+}
+
+function renderDocxPreview() {
+  const allParas = docxFileMap.flatMap(f => f.paragraphs.map(p => p.text));
+  const unique = [...new Set(allParas)];
+  const isEn = wordMode === 'en';
+  const colLabel = isEn ? '英语段落预览' : '中文段落预览';
+  const cellClass = isEn ? 'en-cell' : 'zh-cell';
+  const emptyMsg = isEn ? '未检测到英语段落' : '未检测到中文段落';
+  let html = `<table class="pt"><thead><tr><th>#</th><th>${colLabel}</th></tr></thead><tbody>`;
+  unique.slice(0, 30).forEach((t, i) => {
+    html += `<tr><th style="background:var(--bg3);color:var(--ink3)">${i+1}</th><td class="${cellClass}" title="${esc(t)}">${esc(t.slice(0,80))}${t.length>80?'…':''}</td></tr>`;
+  });
+  if(!unique.length) html += `<tr><td colspan="2" class="sm mu">${emptyMsg}</td></tr>`;
+  else if(unique.length > 30) html += `<tr><td colspan="2" class="sm mu">… 还有 ${unique.length-30} 个段落</td></tr>`;
+  html += '</tbody></table>';
+  document.getElementById('preview-tbl').innerHTML = html;
+}
+
+function updateFileTypeUI() {
+  const isWord = fileType === 'docx';
+  document.getElementById('excel-mode-wrap').classList.toggle('hidden', isWord);
+  document.getElementById('word-mode-wrap').classList.toggle('hidden', !isWord);
+  document.getElementById('out-en-wrap').style.display = isWord ? 'none' : (trMode==='en' ? 'none' : 'flex');
+  document.getElementById('o-en').closest('label').style.display = isWord ? 'none' : '';
+  document.getElementById('o-zh').closest('label').style.display = isWord ? 'none' : '';
+  document.getElementById('dl-note').textContent = isWord
+    ? '✓ 字体、字号、颜色、加粗、段落样式均原样保留（仅替换 w:t 文本节点）'
+    : '✓ 所有格式、颜色、公式、合并单元格均原样保留（ZIP 级精确替换）';
+}
+
+async function startTransDocx() {
+  const srcLabel = wordMode === 'en' ? '英语' : '中文';
+  if(!docxZip || !docxTargets.length) {
+    addLog('w', `没有检测到${srcLabel}段落`);
+    return;
+  }
+  stopFlag = false;
+  stats.hit=0; stats.api=0; stats.err=0;
+  document.getElementById('btn-go').disabled = true;
+  document.getElementById('btn-stop').classList.remove('hidden');
+  document.getElementById('c-dl').classList.add('hidden');
+  document.getElementById('logbox').innerHTML = '';
+  updateStats();
+
+  const delay = parseInt(document.getElementById('o-delay').value)||300;
+  const concurrency = parseInt(document.getElementById('o-conc').value)||3;
+  addLog('i', `开始翻译 ${docxTargets.length} 个${srcLabel}段落（去重），并发=${concurrency}`);
+
+  const translations = new Array(docxTargets.length).fill('');
+  const total = docxTargets.length;
+  let done = 0;
+
+  async function processOne(item) {
+    if(stopFlag) return;
+    const text = item.text;
+    const key = wordGlossaryKey(text);
+    try {
+      const gEntry = DB.g()[key];
+      const cached = wordMode === 'en' ? gEntry?.zh : gEntry?.en;
+      if(cached && document.getElementById('o-mem').checked) {
+        translations[item.i] = cached;
+        stats.hit++;
+      } else {
+        const r = await translateTextWord(text);
+        translations[item.i] = r.t;
+        stats.api++;
+        addLog('ok', `[${r.src}] "${text.slice(0,20)}" → "${r.t.slice(0,20)}"`);
+      }
+    } catch(e) {
+      stats.err++;
+      translations[item.i] = text;
+      addLog('e', `失败 "${text.slice(0,20)}": ${e.message}`);
+    }
+    done++;
+    setProgress(done, total);
+    updateStats();
+  }
+
+  const queue = [...docxTargets];
+  for(let i=0; i<queue.length && !stopFlag; i+=concurrency) {
+    const batch = queue.slice(i, i+concurrency);
+    await Promise.all(batch.map(processOne));
+    if(i+concurrency<queue.length && !stopFlag) await sleep(delay);
+  }
+
+  const newZip = await cloneZip(docxZip);
+  for(const fileEntry of docxFileMap) {
+    let newXml = fileEntry.xml;
+    const sorted = [...fileEntry.paragraphs].sort((a,b)=>b.start-a.start);
+    for(const p of sorted) {
+      const trans = translations[p.textId];
+      if(!trans || trans === p.text) continue;
+      const newBlock = replaceDocxParagraphText(p.pBlock, trans);
+      newXml = newXml.slice(0, p.start) + newBlock + newXml.slice(p.end);
+    }
+    newZip.file(fileEntry.path, newXml);
+  }
+
+  const base = fileName.replace(/\.docx$/i,'');
+  const blob = await newZip.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+  const output = wordMode === 'en'
+    ? {blob, name:`${base}_ZH.docx`, flag:'🇨🇳', label:'中文版本', sub:'English → 中文'}
+    : {blob, name:`${base}_EN.docx`, flag:'🇬🇧', label:'英文版本', sub:'中文 → English'};
+  renderDownload([output], total);
+
+  DB.ah({date:new Date().toLocaleString(), file:fileName, mode:wordMode==='en'?'word-en':'word-zh', total, hit:stats.hit, api:stats.api, err:stats.err});
+  renderHistory();
+  renderGlossary();
+
+  addLog('ok', `✅ 完成！命中词库 ${stats.hit}，API翻译 ${stats.api}，失败 ${stats.err}`);
+  document.getElementById('btn-go').disabled = false;
+  document.getElementById('btn-stop').classList.add('hidden');
+}
+
+function loadFile(file) {
+  if(!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if(ext === 'docx') loadDocx(file);
+  else if(ext === 'xlsx') loadXlsx(file);
+  else alert('仅支持 .xlsx 和 .docx 文件');
+}
+
+// ══════════════════════════════════════════════════════
 // ZIP-BASED FORMAT PRESERVATION
 // ══════════════════════════════════════════════════════
 // Core idea: xlsx = ZIP. We ONLY modify xl/sharedStrings.xml
@@ -659,6 +964,8 @@ async function reAnalyze() {
 }
 
 async function loadXlsx(file) {
+  fileType = 'xlsx';
+  docxZip = null;
   fileName = file.name;
   document.getElementById('finfo').textContent = `${file.name} (${(file.size/1024).toFixed(1)} KB)`;
   const buf = await file.arrayBuffer();
@@ -688,6 +995,7 @@ async function loadXlsx(file) {
   document.getElementById('det-strings').textContent = `共 ${sharedStrings.length} 个字符串`;
 
   renderSheetTabs(sheetData);
+  updateFileTypeUI();
   ['c-preview','c-opts','c-action'].forEach(id=>document.getElementById(id).classList.remove('hidden'));
   document.getElementById('c-dl').classList.add('hidden');
 }
@@ -782,6 +1090,7 @@ function renderPreviewTable(i) {
 // MAIN TRANSLATION EXECUTION
 // ══════════════════════════════════════════════════════
 async function startTrans() {
+  if(fileType === 'docx') return startTransDocx();
   if(!zipFile || !allCellTarget.length) {
     addLog('w', trMode==='en' ? '没有检测到英语文本' : '没有检测到德语文本');
     return;
@@ -1021,6 +1330,16 @@ function looksEnglish(v) {
   const asciiAlpha = /^[a-zA-Z\s\.\,\-\:\;\!\?\(\)\[\]\'\"\/\&\%\+\=\_\#\@\*\d]+$/;
   return enWords.test(t) || (asciiAlpha.test(t) && /[a-zA-Z]{2,}/.test(t) && t.length >= 3);
 }
+
+function looksChinese(v) {
+  if(!v||typeof v!=='string') return false;
+  const t = v.trim();
+  if(t.length < 1) return false;
+  if(/^[\d\s\.\,\-\+\%\$€£¥\(\)\[\]\/\:\=\*\#\@\!]+$/.test(t)) return false;
+  if(t.startsWith('=')) return false;
+  if(/^https?:\/\/|^\S+@\S+\.\S+$/.test(t)) return false;
+  return /[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/.test(t);
+}
 function escXml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
 }
@@ -1073,10 +1392,10 @@ function updateCounters() {
 
 function doStop() { stopFlag=true; addLog('w','已停止'); }
 
-function onFileChange(f) { if(f) loadXlsx(f); }
+function onFileChange(f) { if(f) loadFile(f); }
 function doDragOver(e) { e.preventDefault(); document.getElementById('dz').classList.add('drag'); }
 function doDragLeave() { document.getElementById('dz').classList.remove('drag'); }
-function doDrop(e) { e.preventDefault(); doDragLeave(); const f=e.dataTransfer.files[0]; if(f) loadXlsx(f); }
+function doDrop(e) { e.preventDefault(); doDragLeave(); const f=e.dataTransfer.files[0]; if(f) loadFile(f); }
 
 // ══════════════════════════════════════════════════════
 // ENGINE GRID
@@ -1154,13 +1473,13 @@ function renderGlossary() {
   const g = DB.g();
   const entries = Object.values(g);
   const q = (document.getElementById('g-search')?.value||'').toLowerCase();
-  const filtered = entries.filter(e=>!q||e.de?.toLowerCase().includes(q)||e.en?.toLowerCase().includes(q)||e.zh?.includes(q));
+  const filtered = entries.filter(e=>!q||e.de?.toLowerCase().includes(q)||e.en?.toLowerCase().includes(q)||e.zh?.includes(q)||e.en_src?.toLowerCase().includes(q));
   document.getElementById('g-total').textContent = entries.length+' 条';
   const tb = document.getElementById('g-body');
   if(!tb) return;
   tb.innerHTML = filtered.slice(0,300).map(e=>`
     <tr>
-      <td><code>${esc(e.de||'')}</code></td>
+      <td><code>${esc(e.de||e.zh||e.en_src||'')}</code></td>
       <td>${esc(e.en||'')}</td>
       <td>${esc(e.zh||'')}</td>
       <td style="text-align:center">${e.uses||0}</td>
@@ -1198,7 +1517,7 @@ function renderHistory() {
     <div style="border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:8px">
       <div class="flex jb ac"><span style="font-weight:600">📄 ${esc(e.file)}</span><span class="sm mu">${e.date}</span></div>
       <div class="flex gap8 mt4" style="flex-wrap:wrap">
-        <span class="badge b-gray">${e.mode==='en'?'🇬🇧→🇨🇳 EN→ZH':'🇩🇪→ DE→EN/ZH'}</span>
+        <span class="badge b-gray">${e.mode==='word-zh'?'🇨🇳→🇬🇧 Word 中文→英文':e.mode==='word-en'?'🇬🇧→🇨🇳 Word 英文→中文':e.mode==='en'?'🇬🇧→🇨🇳 EN→ZH':'🇩🇪→ DE→EN/ZH'}</span>
         <span class="badge b-blue">${e.total} 个</span>
         <span class="badge b-green">命中 ${e.hit}</span>
         <span class="badge b-yellow">翻译 ${e.api}</span>
